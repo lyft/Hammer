@@ -116,6 +116,11 @@ struct AndroidSystemDriver: Driver {
             let target = try arguments.decode(as: ScreenTarget.self)
             let point = try await self.point(of: target, on: screen, metrics: metrics)
             try await screen.tap(point, metrics: metrics)
+        case AndroidSystemCommands.click.name:
+            let target = try arguments.decode(as: ScreenTarget.self)
+            let point = try Self.clickPoint(of: target)
+            try await screen.click(identifier: target.identifier, label: target.label, point: point,
+                                   metrics: try await screen.metrics())
         case AndroidSystemCommands.swipe.name:
             let metrics = try await screen.metrics()
             let swipe = try arguments.decode(as: SwipeArguments.self)
@@ -152,6 +157,18 @@ struct AndroidSystemDriver: Driver {
         }
 
         return Data("{}".utf8)
+    }
+
+    /// The point `click` acts on, or nil for an element, which needs an identifier or label.
+    static func clickPoint(of target: ScreenTarget) throws -> CGPoint? {
+        let point = try target.point()
+        guard (target.identifier != nil || target.label != nil) != (point != nil) else {
+            throw ClientError.invalidArguments("Pass an identifier or label, or x and y", hint: """
+                click takes an element by identifier or label, or a point, not both
+                """)
+        }
+
+        return point
     }
 
     private func type(_ typing: TypingArguments, on screen: SystemScreen) async throws {

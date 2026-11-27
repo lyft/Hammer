@@ -253,12 +253,34 @@ struct AndroidSystemCommandsTests {
         })
 
         #expect(AndroidSystemCommands.all.map(\.name) == [
-            "describe", "tap", "swipe", "edge_swipe", "accessibility_focus", "type_text", "press_key",
+            "describe", "tap", "click", "swipe", "edge_swipe", "accessibility_focus", "type_text", "press_key",
             "screenshot",
         ])
         #expect(parameters["accessibility_focus"] == ["identifier", "label", "value", "traits", "x", "y"])
         #expect(parameters["tap"] == ["identifier", "label", "value", "traits", "x", "y"])
+        #expect(parameters["click"] == ["identifier", "label", "x", "y"])
         #expect(parameters["screenshot"] == ["identifier", "label", "value", "traits", "scale"])
+    }
+
+    @Test
+    func clickTakesAnElementOrAPointNotBothOrNeither() throws {
+        func target(_ json: String) throws -> ScreenTarget {
+            try JSONDecoder().decode(ScreenTarget.self, from: Data(json.utf8))
+        }
+
+        #expect(try AndroidSystemDriver.clickPoint(of: target(#"{"identifier":"a"}"#)) == nil)
+        #expect(try AndroidSystemDriver.clickPoint(of: target(#"{"label":"a"}"#)) == nil)
+        #expect(try AndroidSystemDriver.clickPoint(of: target(#"{"x":1,"y":2}"#)) == CGPoint(x: 1, y: 2))
+        #expect(throws: ClientError.self) { try AndroidSystemDriver.clickPoint(of: target("{}")) }
+        #expect(throws: ClientError.self) {
+            try AndroidSystemDriver.clickPoint(of: target(#"{"label":"a","x":1,"y":2}"#))
+        }
+        #expect(throws: ClientError.self) { try AndroidSystemDriver.clickPoint(of: target(#"{"x":1}"#)) }
+    }
+
+    @Test
+    func clickIsNotARead() {
+        #expect(!AndroidSystemDriver.isRead("click"))
     }
 
     @Test
