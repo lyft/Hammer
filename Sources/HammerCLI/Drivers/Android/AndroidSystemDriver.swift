@@ -117,10 +117,7 @@ struct AndroidSystemDriver: Driver {
             let point = try await self.point(of: target, on: screen, metrics: metrics)
             try await screen.tap(point, metrics: metrics)
         case AndroidSystemCommands.click.name:
-            let target = try arguments.decode(as: ScreenTarget.self)
-            let point = try Self.clickPoint(of: target)
-            try await screen.click(identifier: target.identifier, label: target.label, point: point,
-                                   metrics: try await screen.metrics())
+            try await self.click(try arguments.decode(as: ScreenTarget.self), on: screen)
         case AndroidSystemCommands.swipe.name:
             let metrics = try await screen.metrics()
             let swipe = try arguments.decode(as: SwipeArguments.self)
@@ -169,6 +166,12 @@ struct AndroidSystemDriver: Driver {
         }
 
         return point
+    }
+
+    private func click(_ target: ScreenTarget, on screen: SystemScreen) async throws {
+        let point = try Self.clickPoint(of: target)
+        try await screen.click(identifier: target.identifier, label: target.label, point: point,
+                               metrics: try await screen.metrics())
     }
 
     private func type(_ typing: TypingArguments, on screen: SystemScreen) async throws {

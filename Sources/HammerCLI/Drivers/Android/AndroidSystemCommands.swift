@@ -151,7 +151,9 @@ enum AndroidSystemCommands {
         ]
     )
 
-    static let all = [describe, tap, click, swipe, edgeSwipe, accessibilityFocus, typeText, pressKey, screenshot]
+    static let all = [
+        describe, tap, click, swipe, edgeSwipe, accessibilityFocus, typeText, pressKey, screenshot,
+    ]
 
     /// `input keyevent` codes for Hammer's `KeyboardKey` names, plus the device's own buttons, named like the
     /// app agent's `deviceBack`.

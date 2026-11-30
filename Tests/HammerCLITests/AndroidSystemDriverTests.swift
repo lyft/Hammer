@@ -253,8 +253,8 @@ struct AndroidSystemCommandsTests {
         })
 
         #expect(AndroidSystemCommands.all.map(\.name) == [
-            "describe", "tap", "click", "swipe", "edge_swipe", "accessibility_focus", "type_text", "press_key",
-            "screenshot",
+            "describe", "tap", "click", "swipe", "edge_swipe", "accessibility_focus", "type_text",
+            "press_key", "screenshot",
         ])
         #expect(parameters["accessibility_focus"] == ["identifier", "label", "value", "traits", "x", "y"])
         #expect(parameters["tap"] == ["identifier", "label", "value", "traits", "x", "y"])
