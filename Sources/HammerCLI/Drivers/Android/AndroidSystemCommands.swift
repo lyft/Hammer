@@ -52,13 +52,13 @@ enum AndroidSystemCommands {
             invalid_arguments when the element isn't clickable or is disabled.
             """,
         parameters: [
-            .init("identifier", .string, "The resource id name of the element, such as bff_terms_checkbox_0."),
+            .init("identifier", .string, "The resource id name of the element, such as bff_terms_checkbox_0"),
             .init("label", .string, "The content description of the element, or its text."),
             .init("x", .number, "The x coordinate in screen dp, instead of an element."),
             .init("y", .number, "The y coordinate in screen dp, instead of an element."),
         ],
         examples: [
-            .init("Toggle a consent switch", ["identifier": "polaris_signup_data_compliance_consent_checkbox_0"]),
+            .init("Toggle a consent switch", ["identifier": "bff_terms_checkbox_0"]),
         ]
     )
 
