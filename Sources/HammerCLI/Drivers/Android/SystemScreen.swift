@@ -48,7 +48,7 @@ extension AndroidScreen: SystemScreen {
         async throws
     {
         throw ClientError.failed(.init(
-            error: "click needs the system helper, which isn't running, since uiautomator can't click by accessibility action",
+            error: "click needs the system helper, which isn't running; uiautomator can't click by action",
             code: .failed,
             hint: "Run hammer system start --android to see why the helper doesn't start, or use tap"))
     }
