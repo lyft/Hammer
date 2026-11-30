@@ -480,18 +480,20 @@ extension WebContent {
         self.busyWebViews.setObject(NSDate(), forKey: webView)
         return try await withCheckedThrowingContinuation { continuation in
             once.continuation = continuation
-            webView.callAsyncJavaScript(script, arguments: arguments, in: nil,
-                                        in: self.world) { [weak webView] result in
+            // The Objective-C method, not the Swift overlay's `Result` overload. Below a deployment target of
+            // iOS 18.4, the overload links /usr/lib/swift/libswiftWebKit.dylib, which the iOS 18.5 simulator
+            // doesn't have, so apps that link the agent crash at launch there.
+            webView.__callAsyncJavaScript(script, arguments: arguments, inFrame: nil,
+                                          in: self.world) { [weak webView] value, error in
                 webView.map { self.busyWebViews.removeObject(forKey: $0) }
-                switch result {
-                case .success(let value as String):
-                    once.resume(with: .success(value))
-                case .success:
-                    once.resume(with: .failure(AgentError.failed("The web view returned no result")))
-                case .failure(let error):
+                if let error {
                     once.resume(with: .failure(AgentError.failed(
                         "The web view couldn't read its page: \(error.localizedDescription)",
                         hint: "Wait for the page to load, then try again")))
+                } else if let value = value as? String {
+                    once.resume(with: .success(value))
+                } else {
+                    once.resume(with: .failure(AgentError.failed("The web view returned no result")))
                 }
             }
 
