@@ -30,4 +30,9 @@ class TextBesideDescriptionTest {
     fun mergedTextsAreJoined() {
         assertThat(textBesideDescription(listOf("Due"), listOf("Mar 3", "5:00 PM"))).isEqualTo("Mar 3 5:00 PM")
     }
+
+    @Test
+    fun textThatRepeatsTheLabelIsNotAValue() {
+        assertThat(textBesideDescription(listOf("Settings"), listOf("Settings"))).isNull()
+    }
 }

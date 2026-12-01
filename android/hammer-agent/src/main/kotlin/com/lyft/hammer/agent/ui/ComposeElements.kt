@@ -122,9 +122,11 @@ internal class ComposeElements(private val density: Double) {
 
 /**
  * The text of a node whose label is its content description, as its value. A merged field like
- * "Due date:" holds the date it shows as text, which accessibility services read after the description.
+ * "Due date:" holds the date it shows as text. Text that only repeats the label, like an icon and a
+ * caption that both say "Settings", is not a value.
  */
 internal fun textBesideDescription(descriptions: List<String>?, texts: List<String>?): String? {
-    if (descriptions.orEmpty().none { it.isNotBlank() }) return null
-    return texts?.joinToString(" ")?.takeIf { it.isNotBlank() }
+    val label = descriptions.orEmpty().filter { it.isNotBlank() }.joinToString(", ")
+    if (label.isEmpty()) return null
+    return texts?.joinToString(" ")?.takeIf { it.isNotBlank() && it.trim() != label.trim() }
 }
