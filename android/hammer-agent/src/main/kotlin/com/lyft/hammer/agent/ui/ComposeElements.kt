@@ -50,7 +50,11 @@ internal class ComposeElements(private val density: Double) {
             type = type(config, editable != null),
             identifier = config.getOrNull(SemanticsProperties.TestTag),
             label = label(config),
-            value = editable?.text ?: config.getOrNull(SemanticsProperties.StateDescription) ?: toggleValue(config),
+            value = editable?.text ?: config.getOrNull(SemanticsProperties.StateDescription) ?: toggleValue(config)
+                ?: textBesideDescription(
+                    config.getOrNull(SemanticsProperties.ContentDescription),
+                    config.getOrNull(SemanticsProperties.Text)?.map { it.text },
+                ),
             traits = traits(config, editable != null),
             frame = (if (visible) visibleBounds else bounds).toFrame(density),
             visible = visible,
@@ -114,4 +118,13 @@ internal class ComposeElements(private val density: Double) {
     private fun consumesTouches(config: SemanticsConfiguration): Boolean =
         config.contains(SemanticsActions.OnClick) || config.contains(SemanticsActions.OnLongClick) ||
             config.contains(SemanticsActions.SetText) || config.contains(SemanticsActions.ScrollBy)
+}
+
+/**
+ * The text of a node whose label is its content description, as its value. A merged field like
+ * "Due date:" holds the date it shows as text, which accessibility services read after the description.
+ */
+internal fun textBesideDescription(descriptions: List<String>?, texts: List<String>?): String? {
+    if (descriptions.orEmpty().none { it.isNotBlank() }) return null
+    return texts?.joinToString(" ")?.takeIf { it.isNotBlank() }
 }
