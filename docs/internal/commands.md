@@ -18,6 +18,7 @@ Android agents run most of these commands too, with the rules in [On Android](#o
 | [`edge_swipe`](#edge_swipe) | Gesture | Core |
 | [`drag`](#drag) | Gesture | Core |
 | [`pinch`](#pinch) | Gesture | Core |
+| [`accessibility_focus`](#accessibility_focus) | Accessibility | UIKit |
 | [`type_text`](#type_text) | Keyboard | Core |
 | [`press_key`](#press_key) | Keyboard | Core, with platform key names |
 | [`wait_for`](#wait_for) | Waiting | Core |
@@ -262,6 +263,20 @@ Touches two fingers side by side around the target, moves them apart or together
 - **Errors:** a scale that isn't above 0, or is 1, and a distance that isn't above 0 fail with `invalid_arguments`.
 - **Measured scale:** gesture recognizers start once the fingers have moved a little, so they report a little less than the scale, such as 1.85 for 2.
 
+## Accessibility
+
+### accessibility_focus
+
+Moves VoiceOver's focus to an element without activating it, by posting `UIAccessibility.Notification.layoutChanged` with the element, so VoiceOver speaks it. Under VoiceOver, touches from Hammer still reach the app, so `tap` activates the element instead.
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| target | | required | The element to focus. |
+
+- **Points:** a point focuses the smallest visible accessibility element whose frame contains it.
+- **Output:** `ref`, `label`, the focused element's label, and `voiceover_running`. Without VoiceOver the notification does nothing, and `voiceover_running` is `false`.
+- **Errors:** no target fails with `invalid_arguments`, and a point with no accessibility element with `not_found`.
+
 ## Keyboard
 
 Keys are hardware keyboard events sent to the first responder.
@@ -379,7 +394,7 @@ Undoes changes newest first and returns a summary of each. A constraint change b
 
 ## On Android
 
-An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: every command above except `hierarchy`, `inspect` and live editing, with the same arguments, output and errors. Its own rules, which every Android agent must follow so clients can rely on them:
+An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: every command above except `hierarchy`, `inspect`, `accessibility_focus` and live editing, with the same arguments, output and errors. Its own rules, which every Android agent must follow so clients can rely on them:
 
 - **Coordinates:** frames, points and distances are in screen dp, and `screenshot`'s `scale` is pixels per dp.
 - **Elements:** `describe` lists the app's Views, and for Jetpack Compose the merged semantics tree, the tree accessibility services see.
