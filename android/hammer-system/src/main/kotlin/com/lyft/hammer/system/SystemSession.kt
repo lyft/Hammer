@@ -71,12 +71,11 @@ internal class SystemSession(
         },
         command(ACCESSIBILITY_FOCUS) { arguments ->
             val result = AccessibilityFocus.focus(AccessibilityFocus.roots(automation), arguments.point(), arguments.string("label"))
-            val manager = context.getSystemService(AccessibilityManager::class.java)
-            jsonObject(
-                "label" to result.label?.json,
-                "focused" to result.focused.json,
-                "screen_reader_running" to (manager?.isTouchExplorationEnabled ?: false).json,
-            )
+            val running = context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+            if (running && !result.focused) {
+                throw AgentError("The node there can't take the screen reader's focus", AgentErrorCode.FAILED, "Call describe and pick another element")
+            }
+            jsonObject("label" to result.label?.json, "screen_reader_running" to running.json)
         },
         command(PRESS_KEY) { arguments ->
             input.pressKey(arguments.requiredString("key"))

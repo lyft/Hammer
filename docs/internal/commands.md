@@ -18,7 +18,7 @@ Android agents run most of these commands too, with the rules in [On Android](#o
 | [`edge_swipe`](#edge_swipe) | Gesture | Core |
 | [`drag`](#drag) | Gesture | Core |
 | [`pinch`](#pinch) | Gesture | Core |
-| [`accessibility_focus`](#accessibility_focus) | Accessibility | UIKit |
+| [`accessibility_focus`](#accessibility_focus) | Accessibility | Core |
 | [`type_text`](#type_text) | Keyboard | Core |
 | [`press_key`](#press_key) | Keyboard | Core, with platform key names |
 | [`wait_for`](#wait_for) | Waiting | Core |
@@ -267,14 +267,14 @@ Touches two fingers side by side around the target, moves them apart or together
 
 ### accessibility_focus
 
-Moves VoiceOver's focus to an element without activating it, by posting `UIAccessibility.Notification.layoutChanged` with the element, so VoiceOver speaks it. Under VoiceOver, touches from Hammer still reach the app, so `tap` activates the element instead.
+Moves the screen reader's focus to an element without activating it, so the screen reader speaks it. Touches from Hammer skip VoiceOver and TalkBack, so `tap` activates the element instead. On iOS it posts `UIAccessibility.Notification.layoutChanged` with the element.
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | target | | required | The element to focus. |
 
 - **Points:** a point focuses the smallest visible accessibility element whose frame contains it.
-- **Output:** `ref`, `label`, the focused element's label, and `voiceover_running`. Without VoiceOver the notification does nothing, and `voiceover_running` is `false`.
+- **Output:** `ref`, `label` and `screen_reader_running`. Without a screen reader, focus does nothing and `screen_reader_running` is `false`.
 - **Errors:** no target fails with `invalid_arguments`, and a point with no accessibility element with `not_found`.
 
 ## Keyboard
@@ -394,7 +394,7 @@ Undoes changes newest first and returns a summary of each. A constraint change b
 
 ## On Android
 
-An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: every command above except `hierarchy`, `inspect`, `accessibility_focus` and live editing, with the same arguments, output and errors. Its own rules, which every Android agent must follow so clients can rely on them:
+An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: every command above except `hierarchy`, `inspect` and live editing, with the same arguments, output and errors. Its own rules, which every Android agent must follow so clients can rely on them:
 
 - **Coordinates:** frames, points and distances are in screen dp, and `screenshot`'s `scale` is pixels per dp.
 - **Elements:** `describe` lists the app's Views, and for Jetpack Compose the merged semantics tree, the tree accessibility services see.
@@ -405,6 +405,7 @@ An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: ever
 - **Keys:** `press_key` also takes `deviceBack`, which goes back in the frontmost window as the device's back button does, running the app's own back handling. At the app's root, that can leave the app. `home` is the keyboard's Home key, as on iOS, since the device's home button is outside the app.
 - **Edge swipes:** `edge_swipe` only reaches the app's own views. The system's back and home gestures are outside the app.
 - **wait_for_idle** waits until the app draws no frames, its main thread has nothing queued, Compose has no pending work and the Espresso idling resources the app registers are idle, watching windows that open during the wait too. Work that ends later, such as a network response, needs `wait_for`.
+- **Screen readers:** `accessibility_focus` performs `ACTION_ACCESSIBILITY_FOCUS` on the element's View, or on its Compose node through the Compose view's accessibility node provider. It fails with `failed` when TalkBack is on and the element can't take the focus.
 - **Typing:** `type_text` commits the text through the focused field's input connection, so it types any characters, and presses enter for each line break. It fails with `not_found` when no text field has focus.
 
 ## Properties

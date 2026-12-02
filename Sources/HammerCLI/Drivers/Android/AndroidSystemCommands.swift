@@ -78,8 +78,8 @@ enum AndroidSystemCommands {
         summary: """
             Moves TalkBack's focus to an element or the one at a point without activating it, so TalkBack \
             speaks it. tap activates the element instead, since its touch skips TalkBack's touch explorer. \
-            Returns the label of the node focused, whether it took the focus and whether a screen reader \
-            is running. Needs the system helper.
+            Returns the label of the node focused and whether a screen reader is running. Needs the \
+            system helper.
             """,
         parameters: targetParameters,
         examples: [

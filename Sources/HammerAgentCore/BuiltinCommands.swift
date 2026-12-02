@@ -144,7 +144,7 @@ public enum BuiltinCommands {
         summary: """
             Moves VoiceOver's focus to an element without activating it, so VoiceOver speaks it. Touches \
             from Hammer reach the app under VoiceOver, so tap activates the element instead. Returns the \
-            label of the element focused and whether VoiceOver is running.
+            element's ref and label and whether a screen reader is running.
             """,
         parameters: targetParameters(),
         examples: [

@@ -6,6 +6,35 @@ import org.junit.Test
 class SnapshotTest {
 
     @Test
+    fun accessibilityElement_labelInsideCard_isTheSmallest() {
+        val label = element("e3", Frame(20.0, 20.0, 50.0, 20.0), label = "Title")
+        val card = element("e2", Frame(10.0, 10.0, 200.0, 100.0), consumesTouches = true, children = listOf(label))
+
+        val snapshot = Snapshot(listOf(window(card)), SCREEN)
+
+        assertThat(snapshot.accessibilityElement(Point(30.0, 25.0))).isSameAs(label)
+        assertThat(snapshot.accessibilityElement(Point(150.0, 80.0))).isSameAs(card)
+    }
+
+    @Test
+    fun accessibilityElement_underDialogWindow_isTheDialogs() {
+        val button = element("e2", Frame(10.0, 10.0, 100.0, 40.0), label = "Behind", consumesTouches = true)
+        val ok = element("e5", Frame(0.0, 0.0, 400.0, 100.0), label = "OK", consumesTouches = true)
+        val dialog = element("e4", SCREEN, consumesTouches = true, children = listOf(ok))
+
+        val snapshot = Snapshot(listOf(window(button), dialog), SCREEN)
+
+        assertThat(snapshot.accessibilityElement(Point(20.0, 20.0))).isSameAs(ok)
+    }
+
+    @Test
+    fun accessibilityElement_onlyTheWindow_isNull() {
+        val snapshot = Snapshot(listOf(window()), SCREEN)
+
+        assertThat(snapshot.accessibilityElement(Point(20.0, 20.0))).isNull()
+    }
+
+    @Test
     fun init_buttonOnWindow_isHittable() {
         val button = element("e2", Frame(10.0, 10.0, 100.0, 40.0), consumesTouches = true)
 

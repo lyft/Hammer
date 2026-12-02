@@ -7,12 +7,12 @@ struct AccessibilityFocusCommand: AgentCommand {
     struct Output: Encodable {
         let ref: String
         let label: String?
-        let voiceOverRunning: Bool
+        let screenReaderRunning: Bool
 
         private enum CodingKeys: String, CodingKey {
             case ref
             case label
-            case voiceOverRunning = "voiceover_running"
+            case screenReaderRunning = "screen_reader_running"
         }
     }
 
@@ -23,7 +23,7 @@ struct AccessibilityFocusCommand: AgentCommand {
         let element = try await self.element(for: arguments, in: context)
         UIAccessibility.post(notification: .layoutChanged, argument: element.object)
         return Output(ref: context.ref(for: element), label: element.object.accessibilityLabel,
-                      voiceOverRunning: UIAccessibility.isVoiceOverRunning)
+                      screenReaderRunning: UIAccessibility.isVoiceOverRunning)
     }
 
     @MainActor

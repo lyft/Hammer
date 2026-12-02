@@ -298,7 +298,7 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(status, 200)
         let output = try JSONDecoder().decode(FocusOutput.self, from: data)
         XCTAssertEqual(output.label, "Sign In")
-        XCTAssertFalse(output.voiceover_running)
+        XCTAssertFalse(output.screen_reader_running)
         XCTAssertEqual(tapCount, 0)
     }
 
@@ -327,7 +327,7 @@ final class AgentTests: XCTestCase {
     private struct FocusOutput: Decodable {
         let ref: String
         let label: String?
-        let voiceover_running: Bool
+        let screen_reader_running: Bool
     }
 
     private struct DescribedNode: Decodable {
