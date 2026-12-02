@@ -253,8 +253,10 @@ struct AndroidSystemCommandsTests {
         })
 
         #expect(AndroidSystemCommands.all.map(\.name) == [
-            "describe", "tap", "swipe", "edge_swipe", "type_text", "press_key", "screenshot",
+            "describe", "tap", "swipe", "edge_swipe", "accessibility_focus", "type_text", "press_key",
+            "screenshot",
         ])
+        #expect(parameters["accessibility_focus"] == ["identifier", "label", "value", "traits", "x", "y"])
         #expect(parameters["tap"] == ["identifier", "label", "value", "traits", "x", "y"])
         #expect(parameters["screenshot"] == ["identifier", "label", "value", "traits", "scale"])
     }
@@ -347,5 +349,20 @@ struct HelperScreenTests {
 
         #expect(server.paths == ["/commands/press_key"])
         #expect(server.bodies == [#"{"key":"KEYCODE_DPAD_LEFT"}"#])
+    }
+
+    @Test
+    func accessibilityFocusSendsThePointInPixelsAndTheLabel() async throws {
+        let server = try FakeHelperServer(version: "", proofKey: { nil })
+        let adb = Adb(environment: ["ANDROID_HOME": "/nonexistent"])
+        let screen = HelperScreen(client: AgentClient(port: server.port, token: nil), adb: adb,
+                                  serial: "emulator-5554")
+        let metrics = AndroidScreen.Metrics(size: CGSize(width: 1050, height: 2100), scale: 2.625)
+
+        _ = try await screen.accessibilityFocus(CGPoint(x: 28, y: 84), label: "Open menu", metrics: metrics)
+
+        #expect(server.paths == ["/commands/accessibility_focus"])
+        let body = try JSONDecoder().decode([String: JSONValue].self, from: Data(try #require(server.bodies.first).utf8))
+        #expect(body == ["label": "Open menu", "x": 74, "y": 221])
     }
 }

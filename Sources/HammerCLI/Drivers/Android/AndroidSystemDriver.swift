@@ -129,6 +129,16 @@ struct AndroidSystemDriver: Driver {
             let line = swipe.edgeLine(in: metrics.bounds)
             try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
                                    metrics: metrics)
+        case AndroidSystemCommands.accessibilityFocus.name:
+            let metrics = try await screen.metrics()
+            let target = try arguments.decode(as: ScreenTarget.self)
+            guard try target.query(traitNames: AndroidSystemCommands.traitNames) != nil || target.x != nil else {
+                throw ClientError.invalidArguments("accessibility_focus needs an element",
+                                                   hint: "Pass any of identifier, label, value and traits, or x and y")
+            }
+
+            let point = try await self.point(of: target, on: screen, metrics: metrics)
+            return try await screen.accessibilityFocus(point, label: target.label, metrics: metrics)
         case AndroidSystemCommands.typeText.name:
             try await self.type(try arguments.decode(as: TypingArguments.self), on: screen)
         case AndroidSystemCommands.pressKey.name:

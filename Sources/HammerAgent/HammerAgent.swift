@@ -96,7 +96,8 @@ public final class HammerAgent {
 
     private static let builtinCommands: [any AgentCommand] = [
         DescribeCommand(), HierarchyCommand(), InspectCommand(), TapCommand(), LongPressCommand(),
-        SwipeCommand(), EdgeSwipeCommand(), DragCommand(), PinchCommand(), TypeTextCommand(),
+        SwipeCommand(), EdgeSwipeCommand(), DragCommand(), PinchCommand(), AccessibilityFocusCommand(),
+        TypeTextCommand(),
         PressKeyCommand(), WaitForCommand(), WaitForIdleCommand(), ScreenshotCommand(), SetPropertyCommand(),
         SetConstraintCommand(), AddConstraintCommand(), RevertCommand(),
     ]

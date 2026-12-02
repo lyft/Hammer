@@ -24,9 +24,19 @@ protocol SystemScreen: Sendable {
 
     /// A PNG of the screen, or of an area in dp, at `scale` pixels per dp.
     func png(area: CGRect?, scale: Double, metrics: AndroidScreen.Metrics) async throws -> Data
+
+    /// Moves the screen reader's focus to the node at the point, preferring one with the label.
+    func accessibilityFocus(_ point: CGPoint, label: String?, metrics: AndroidScreen.Metrics) async throws -> Data
 }
 
 extension AndroidScreen: SystemScreen {
+    func accessibilityFocus(_ point: CGPoint, label: String?, metrics: AndroidScreen.Metrics) async throws -> Data {
+        throw ClientError.failed(.init(
+            error: "accessibility_focus needs the system helper, which didn't start",
+            code: .failed,
+            hint: "Run `hammer system start --android` to see why"))
+    }
+
     func png(area: CGRect?, scale: Double, metrics: AndroidScreen.Metrics) async throws -> Data {
         let screenshot = try await self.screenshot()
         return try AndroidSystemDriver.png(screenshot, area: area, scale: scale, metrics: metrics)
@@ -68,6 +78,13 @@ struct HelperScreen: SystemScreen {
             "x": .number(Double(x1)), "y": .number(Double(y1)), "to_x": .number(Double(x2)),
             "to_y": .number(Double(y2)), "duration": .number(duration),
         ])
+    }
+
+    func accessibilityFocus(_ point: CGPoint, label: String?, metrics: AndroidScreen.Metrics) async throws -> Data {
+        let (x, y) = metrics.pixel(point)
+        var arguments: [String: JSONValue] = ["x": .number(Double(x)), "y": .number(Double(y))]
+        arguments["label"] = label.map(JSONValue.string)
+        return try await self.client.run("accessibility_focus", arguments: arguments)
     }
 
     func type(_ text: String) async throws {

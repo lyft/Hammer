@@ -139,6 +139,21 @@ public enum BuiltinCommands {
         ]
     )
 
+    public static let accessibilityFocus = CommandDescriptor(
+        name: "accessibility_focus",
+        summary: """
+            Moves VoiceOver's focus to an element without activating it, so VoiceOver speaks it. Touches \
+            from Hammer reach the app under VoiceOver, so tap activates the element instead. Returns the \
+            label of the element focused and whether VoiceOver is running.
+            """,
+        parameters: targetParameters(),
+        examples: [
+            .init("Focus the button labeled Continue", ["label": "Continue", "traits": ["button"]]),
+            .init("Focus an element from describe", ["ref": "e12"]),
+            .init("Focus the element at a point", ["x": 28, "y": 84]),
+        ]
+    )
+
     public static let typeText = CommandDescriptor(
         name: "type_text",
         summary: """
@@ -209,7 +224,7 @@ public enum BuiltinCommands {
 
     /// Every builtin command.
     public static let all = [
-        describe, hierarchy, inspect, tap, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey,
-        waitFor, waitForIdle, screenshot, setProperty, setConstraint, addConstraint, revert,
+        describe, hierarchy, inspect, tap, longPress, swipe, edgeSwipe, drag, pinch, accessibilityFocus,
+        typeText, pressKey, waitFor, waitForIdle, screenshot, setProperty, setConstraint, addConstraint, revert,
     ]
 }

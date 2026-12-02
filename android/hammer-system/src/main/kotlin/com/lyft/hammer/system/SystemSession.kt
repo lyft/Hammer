@@ -3,6 +3,7 @@ package com.lyft.hammer.system
 import android.app.UiAutomation
 import android.content.Context
 import android.os.Build
+import android.view.accessibility.AccessibilityManager
 import com.lyft.hammer.agent.AgentError
 import com.lyft.hammer.agent.AgentErrorCode
 import com.lyft.hammer.agent.CommandDescriptor
@@ -67,6 +68,15 @@ internal class SystemSession(
             if (from.size != 2 || to.size != 2) throw invalid("from and to each need two points")
             input.drag(from, to, arguments.millis("duration") ?: DEFAULT_PINCH_MILLIS)
             emptyJsonObject
+        },
+        command(ACCESSIBILITY_FOCUS) { arguments ->
+            val result = AccessibilityFocus.focus(AccessibilityFocus.roots(automation), arguments.point(), arguments.string("label"))
+            val manager = context.getSystemService(AccessibilityManager::class.java)
+            jsonObject(
+                "label" to result.label?.json,
+                "focused" to result.focused.json,
+                "screen_reader_running" to (manager?.isTouchExplorationEnabled ?: false).json,
+            )
         },
         command(PRESS_KEY) { arguments ->
             input.pressKey(arguments.requiredString("key"))
@@ -185,6 +195,11 @@ internal class SystemSession(
                 Parameter("to", ParameterType.Json, "The two ending points", isRequired = true),
                 DURATION,
             ),
+        )
+        val ACCESSIBILITY_FOCUS = CommandDescriptor(
+            "accessibility_focus",
+            "Moves the screen reader's focus to the node at a point without activating it",
+            listOf(X, Y, Parameter("label", ParameterType.StringValue, "The label of the node to prefer at the point")),
         )
         val PRESS_KEY = CommandDescriptor(
             "press_key",

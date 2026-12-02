@@ -73,6 +73,21 @@ enum AndroidSystemCommands {
         ]
     )
 
+    static let accessibilityFocus = CommandDescriptor(
+        name: "accessibility_focus",
+        summary: """
+            Moves TalkBack's focus to an element or the one at a point without activating it, so TalkBack \
+            speaks it. tap activates the element instead, since its touch skips TalkBack's touch explorer. \
+            Returns the label of the node focused, whether it took the focus and whether a screen reader \
+            is running. Needs the system helper.
+            """,
+        parameters: targetParameters,
+        examples: [
+            .init("Focus the menu button", ["label": "Open menu"]),
+            .init("Focus the element at a point", ["x": 28, "y": 84]),
+        ]
+    )
+
     static let typeText = CommandDescriptor(
         name: "type_text",
         summary: """
@@ -115,7 +130,7 @@ enum AndroidSystemCommands {
         ]
     )
 
-    static let all = [describe, tap, swipe, edgeSwipe, typeText, pressKey, screenshot]
+    static let all = [describe, tap, swipe, edgeSwipe, accessibilityFocus, typeText, pressKey, screenshot]
 
     /// `input keyevent` codes for Hammer's `KeyboardKey` names, plus the device's own buttons, named like the
     /// app agent's `deviceBack`.
