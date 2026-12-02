@@ -58,7 +58,6 @@ internal class Snapshot(
         return windowElements[window].lastOrNull { it.visible && it.consumesTouches && point in it.frame } ?: roots[window]
     }
 
-    /** The smallest visible element with accessibility information at [point], in the window touches there go to. */
     fun accessibilityElement(point: Point): Element? {
         val window = touchedWindow(touches, point) ?: return null
         return windowElements[window]

@@ -8,10 +8,6 @@ import com.lyft.hammer.agent.AgentErrorCode
 
 internal class FocusResult(val focused: Boolean, val screenReaderRunning: Boolean)
 
-/**
- * Moves the screen reader's focus to an element without activating it. The agent's injected touches
- * bypass TalkBack's touch explorer, so `tap` activates the element instead of focusing it.
- */
 internal object AccessibilityFocus {
 
     fun element(target: Target, snapshot: Snapshot): Element = when (target) {
@@ -27,7 +23,6 @@ internal object AccessibilityFocus {
         else -> TargetResolver.element(target, snapshot)
     }
 
-    /** Runs on the main thread. */
     fun focus(element: Element): FocusResult {
         val view = element.owner as View
         val nodeId = element.nodeId

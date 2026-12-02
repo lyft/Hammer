@@ -6,7 +6,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.lyft.hammer.agent.AgentError
 import com.lyft.hammer.agent.AgentErrorCode
 
-/** A node TalkBack could focus, over an interface so unit tests don't need Android. */
 internal interface FocusNode {
     val bounds: Bounds
     val label: String?
@@ -18,10 +17,6 @@ internal interface FocusNode {
 
 internal data class FocusResult(val label: String?, val focused: Boolean)
 
-/**
- * Moves the screen reader's focus to the node at a point without activating it. Touches the helper injects
- * bypass TalkBack's touch explorer, so `tap` activates the node instead of focusing it.
- */
 internal object AccessibilityFocus {
 
     fun focus(windows: List<FocusNode>, point: Point, label: String?): FocusResult {
