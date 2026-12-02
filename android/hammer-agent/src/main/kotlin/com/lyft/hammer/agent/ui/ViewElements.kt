@@ -108,9 +108,13 @@ internal class ViewElements(private val density: Double) {
 internal fun Rect.toFrame(density: Double) =
     Frame(left / density, top / density, width() / density, height() / density)
 
-/** A view's value, in the order Compose nodes use: typed text, the state description, a spinner's selected item, then a toggle's "1" or "0". */
+/**
+ * A view's value: typed text, a toggle's "1" or "0", the state description, then a spinner's selected item.
+ * The toggle comes before the state description because Android describes switches and checkboxes with
+ * text such as "ON", and their value stays "1" or "0", as on iOS.
+ */
 internal fun viewValue(editableText: String?, stateDescription: String?, selectedItem: String?, checked: Boolean?): String? =
     editableText
+        ?: checked?.let { if (it) "1" else "0" }
         ?: stateDescription?.takeIf { it.isNotBlank() }
         ?: selectedItem?.takeIf { it.isNotBlank() }
-        ?: checked?.let { if (it) "1" else "0" }

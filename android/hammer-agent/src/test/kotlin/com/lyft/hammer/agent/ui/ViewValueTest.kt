@@ -12,8 +12,15 @@ class ViewValueTest {
 
     @Test
     fun viewValue_stateDescription_isTheValue() {
-        assertThat(viewValue(editableText = null, stateDescription = "50 percent", selectedItem = null, checked = true))
+        assertThat(viewValue(editableText = null, stateDescription = "50 percent", selectedItem = null, checked = null))
             .isEqualTo("50 percent")
+    }
+
+    @Test
+    fun viewValue_toggleWithStateDescription_isItsCheckedState() {
+        assertThat(viewValue(editableText = null, stateDescription = "ON", selectedItem = null, checked = true)).isEqualTo("1")
+        assertThat(viewValue(editableText = null, stateDescription = "not checked", selectedItem = null, checked = false))
+            .isEqualTo("0")
     }
 
     @Test
