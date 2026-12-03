@@ -29,15 +29,23 @@ internal class BuiltinAgentCommands(private val screen: AgentScreen) {
         BuiltinCommands.performAction to { arguments ->
             val label = arguments.string("action")
             val element = TargetResolver.element(Target.parse(arguments), screen.snapshot())
-            val action = element.actions.firstOrNull { it.label == label } ?: throw Target.invalid(
-                "${element.ref} has no action \"$label\"",
-                hint = if (element.actions.isEmpty()) {
-                    "It has no accessibility actions, tap it instead"
-                } else {
-                    "Its actions are ${element.actions.joinToString(", ") { it.label }}"
-                },
-            )
-            if (!screen.perform(action)) throw AgentError("The app didn't run the action \"$label\"", AgentErrorCode.FAILED)
+            if (label == null || label !in element.actions) {
+                throw Target.invalid(
+                    "${element.ref} has no action \"$label\"",
+                    hint = if (element.actions.isEmpty()) {
+                        "It has no accessibility actions, tap it instead"
+                    } else {
+                        "Its actions are ${element.actions.joinToString(", ")}"
+                    },
+                )
+            }
+            if (!screen.performAction(element, label)) {
+                throw AgentError(
+                    "The app didn't run the action \"$label\"",
+                    AgentErrorCode.FAILED,
+                    hint = "Call describe and read the element's actions again",
+                )
+            }
             emptyJsonObject
         },
         BuiltinCommands.longPress to { arguments ->

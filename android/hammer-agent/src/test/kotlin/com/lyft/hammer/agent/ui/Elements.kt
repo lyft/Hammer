@@ -27,7 +27,7 @@ internal fun element(
     children = children,
     needsSystemRead = needsSystemRead,
     accessibilityClass = accessibilityClass,
-    actions = actions.map { ElementAction(it) { true } },
+    actions = actions,
 ).also { it.ref = ref }
 
 internal val SCREEN = Frame(0.0, 0.0, 400.0, 800.0)

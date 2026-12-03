@@ -137,7 +137,7 @@ public enum AgentGuide {
     private static let androidActions = """
         ## Accessibility actions
 
-        An element can offer `actions` in `describe`, such as a card with `"actions": ["Verify", \
+        An element can offer `actions` in `describe`, such as a card with `"actions": ["Confirm", \
         "Dismiss"]` whose buttons only accessibility services reach. Tapping it may do nothing: call \
         `perform_action` with the element and the `action` label instead, as TalkBack does.
         """

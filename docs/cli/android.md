@@ -47,6 +47,12 @@ App commands don't start the helper, since a running helper keeps UI tests and u
 
 An Android agent runs `describe`, `tap`, `perform_action`, `long_press`, `swipe`, `edge_swipe`, `drag`, `pinch`, `type_text`, `press_key`, `wait_for`, `wait_for_idle` and `screenshot`, with the arguments and output of the [built-in commands](../internal/commands.md). [On Android](../internal/commands.md#on-android) lists the rules every Android agent follows: dp coordinates, how elements get their identifier, label, value and traits, the order of windows, and `deviceBack`, which goes back like the device's back button. [How it works](../android/getting-started.md#how-it-works) covers what's particular to Hammer's agent, such as how it sends events and what screenshots leave out.
 
+An element's `actions` in `describe` are the accessibility actions TalkBack offers by name, such as a card's `Confirm` whose button only accessibility services reach. A `tap` on such a card can do nothing, so run the action instead:
+
+```bash
+hammer perform-action --android --ref e12 --action Confirm
+```
+
 ## Security
 
 Any app on the device can connect to an abstract socket, so the [Android transport](../internal/http-api.md#android-transport) requires the agent to accept only adb's `shell` user, root and the app itself. `hammer` can't check this, so it is up to the agent; Hammer's agent does, see [Security on Android](../android/security.md). `HAMMER_AGENT_TOKEN` is sent as on iOS, for agents that also require a token. Hammer's agent doesn't.

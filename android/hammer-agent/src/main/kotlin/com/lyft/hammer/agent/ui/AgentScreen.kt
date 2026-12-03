@@ -1,6 +1,7 @@
 package com.lyft.hammer.agent.ui
 
 import android.app.Application
+import android.view.View
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -18,8 +19,9 @@ internal class AgentScreen(application: Application) {
 
     suspend fun snapshot(): Snapshot = withContext(main) { reader.read() }.also { references.assign(it.roots) }
 
-    /** Runs [action] on the main thread, returning whether it ran. */
-    suspend fun perform(action: ElementAction): Boolean = withContext(main) { action.perform() }
+    /** Runs [element]'s accessibility action labelled [label], returning whether the app ran it. */
+    suspend fun performAction(element: Element, label: String): Boolean =
+        withContext(main) { AccessibilityActions.perform(element.owner as View, element.nodeId, label) }
 
     /** The snapshot, or null while the app has no window in the foreground. */
     suspend fun snapshotOrNull(): Snapshot? =
