@@ -131,9 +131,9 @@ extension BuiltinCommands {
         public static let accessibilityFocus = CommandDescriptor(
             name: "accessibility_focus",
             summary: """
-                Moves TalkBack's focus to an element without activating it, so TalkBack speaks it. Touches from \
-                Hammer bypass TalkBack, so tap activates the element instead. Returns the element's ref and label \
-                and whether a screen reader is running.
+                Moves TalkBack's focus to an element without activating it, so TalkBack speaks it. Touches \
+                from Hammer bypass TalkBack, so tap activates the element instead. Returns the element's ref \
+                and label and whether a screen reader is running.
                 """,
             parameters: targetParameters(),
             examples: BuiltinCommands.accessibilityFocus.examples
@@ -201,8 +201,8 @@ extension BuiltinCommands {
 
         /// Every built-in command of an Android agent.
         public static let all = [
-            describe, tap, longPress, swipe, edgeSwipe, drag, pinch, accessibilityFocus, typeText, pressKey, waitFor,
-            waitForIdle, screenshot,
+            describe, tap, longPress, swipe, edgeSwipe, drag, pinch, accessibilityFocus, typeText, pressKey,
+            waitFor, waitForIdle, screenshot,
         ]
 
         private static func swipeParameters(direction: String) -> [CommandDescriptor.Parameter] {

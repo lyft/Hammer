@@ -225,6 +225,7 @@ public enum BuiltinCommands {
     /// Every builtin command.
     public static let all = [
         describe, hierarchy, inspect, tap, longPress, swipe, edgeSwipe, drag, pinch, accessibilityFocus,
-        typeText, pressKey, waitFor, waitForIdle, screenshot, setProperty, setConstraint, addConstraint, revert,
+        typeText, pressKey, waitFor, waitForIdle, screenshot, setProperty, setConstraint, addConstraint,
+        revert,
     ]
 }

@@ -132,9 +132,11 @@ struct AndroidSystemDriver: Driver {
         case AndroidSystemCommands.accessibilityFocus.name:
             let metrics = try await screen.metrics()
             let target = try arguments.decode(as: ScreenTarget.self)
-            guard try target.query(traitNames: AndroidSystemCommands.traitNames) != nil || target.x != nil else {
-                throw ClientError.invalidArguments("accessibility_focus needs an element",
-                                                   hint: "Pass any of identifier, label, value and traits, or x and y")
+            let hasQuery = try target.query(traitNames: AndroidSystemCommands.traitNames) != nil
+            guard hasQuery || target.x != nil else {
+                throw ClientError.invalidArguments(
+                    "accessibility_focus needs an element",
+                    hint: "Pass any of identifier, label, value and traits, or x and y")
             }
 
             let point = try await self.point(of: target, on: screen, metrics: metrics)

@@ -362,7 +362,8 @@ struct HelperScreenTests {
         _ = try await screen.accessibilityFocus(CGPoint(x: 28, y: 84), label: "Open menu", metrics: metrics)
 
         #expect(server.paths == ["/commands/accessibility_focus"])
-        let body = try JSONDecoder().decode([String: JSONValue].self, from: Data(try #require(server.bodies.first).utf8))
+        let request = try #require(server.bodies.first)
+        let body = try JSONDecoder().decode([String: JSONValue].self, from: Data(request.utf8))
         #expect(body == ["label": "Open menu", "x": 74, "y": 221])
     }
 }

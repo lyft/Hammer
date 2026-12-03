@@ -26,11 +26,13 @@ protocol SystemScreen: Sendable {
     func png(area: CGRect?, scale: Double, metrics: AndroidScreen.Metrics) async throws -> Data
 
     /// Moves the screen reader's focus to the node at the point, preferring one with the label.
-    func accessibilityFocus(_ point: CGPoint, label: String?, metrics: AndroidScreen.Metrics) async throws -> Data
+    func accessibilityFocus(_ point: CGPoint, label: String?,
+                            metrics: AndroidScreen.Metrics) async throws -> Data
 }
 
 extension AndroidScreen: SystemScreen {
-    func accessibilityFocus(_ point: CGPoint, label: String?, metrics: AndroidScreen.Metrics) async throws -> Data {
+    func accessibilityFocus(_ point: CGPoint, label: String?,
+                            metrics: AndroidScreen.Metrics) async throws -> Data {
         throw ClientError.failed(.init(
             error: "accessibility_focus needs the system helper, which didn't start",
             code: .failed,
@@ -80,7 +82,8 @@ struct HelperScreen: SystemScreen {
         ])
     }
 
-    func accessibilityFocus(_ point: CGPoint, label: String?, metrics: AndroidScreen.Metrics) async throws -> Data {
+    func accessibilityFocus(_ point: CGPoint, label: String?,
+                            metrics: AndroidScreen.Metrics) async throws -> Data {
         let (x, y) = metrics.pixel(point)
         var arguments: [String: JSONValue] = ["x": .number(Double(x)), "y": .number(Double(y))]
         arguments["label"] = label.map(JSONValue.string)
