@@ -58,6 +58,13 @@ internal class Snapshot(
         return windowElements[window].lastOrNull { it.visible && it.consumesTouches && point in it.frame } ?: roots[window]
     }
 
+    fun accessibilityElement(point: Point): Element? {
+        val window = touchedWindow(touches, point) ?: return null
+        return windowElements[window]
+            .filter { it !== roots[window] && it.visible && (it.hasAccessibilityInfo || it.isActionable) && point in it.frame }
+            .minByOrNull { it.frame.width * it.frame.height }
+    }
+
     private fun isAncestor(candidate: Element, of: Element): Boolean {
         var current = parents[of]
         while (current != null) {

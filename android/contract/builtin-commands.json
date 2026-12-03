@@ -610,6 +610,92 @@
     "examples" : [
       {
         "arguments" : {
+          "label" : "Continue",
+          "traits" : [
+            "button"
+          ]
+        },
+        "summary" : "Focus the button labeled Continue"
+      },
+      {
+        "arguments" : {
+          "ref" : "e12"
+        },
+        "summary" : "Focus an element from describe"
+      },
+      {
+        "arguments" : {
+          "x" : 28,
+          "y" : 84
+        },
+        "summary" : "Focus the element at a point"
+      }
+    ],
+    "name" : "accessibility_focus",
+    "parameters" : [
+      {
+        "isRequired" : false,
+        "name" : "ref",
+        "summary" : "The ref of the element from describe.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "identifier",
+        "summary" : "The resource id name of the element's View, or its Compose test tag.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "label",
+        "summary" : "The content description of the element, or its text.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "value",
+        "summary" : "The text of a text field, or the state of the element.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "traits",
+        "summary" : "Traits the element must have, such as button, header or selected.",
+        "type" : {
+          "type" : "stringList"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "x",
+        "summary" : "The x coordinate in screen dp, instead of an element.",
+        "type" : {
+          "type" : "number"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "y",
+        "summary" : "The y coordinate in screen dp, instead of an element.",
+        "type" : {
+          "type" : "number"
+        }
+      }
+    ],
+    "summary" : "Moves TalkBack's focus to an element without activating it, so TalkBack speaks it. Touches from Hammer bypass TalkBack, so tap activates the element instead. Returns the element's ref and label and whether a screen reader is running."
+  },
+  {
+    "examples" : [
+      {
+        "arguments" : {
           "identifier" : "email",
           "text" : "me@example.com"
         },

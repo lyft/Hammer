@@ -349,3 +349,45 @@ extension AgentTests {
         XCTAssertEqual(try JSONDecoder().decode(AgentErrorBody.self, from: data).code, .invalidArguments)
     }
 }
+
+extension AgentTests {
+    func testAccessibilityFocusReportsTheElementWithoutActivatingIt() async throws {
+        let button = self.button(title: "Sign In", identifier: "sign_in")
+        var tapCount = 0
+        button.addHandler(forEvent: .primaryActionTriggered) { tapCount += 1 }
+        try await self.present(button)
+
+        let (data, status) = try await self.agent.run("accessibility_focus", ["identifier": "sign_in"])
+        XCTAssertEqual(status, 200)
+        let output = try JSONDecoder().decode(FocusOutput.self, from: data)
+        XCTAssertEqual(output.label, "Sign In")
+        XCTAssertFalse(output.screen_reader_running)
+        XCTAssertEqual(tapCount, 0)
+    }
+
+    func testAccessibilityFocusAtAPointPicksTheSmallestElementThere() async throws {
+        let button = self.button(title: "Sign In", identifier: "sign_in")
+        try await self.present(button)
+
+        let center = button.convert(CGPoint(x: 100, y: 25), to: nil)
+        let (data, status) = try await self.agent.run("accessibility_focus", [
+            "x": .number(center.x), "y": .number(center.y),
+        ])
+        XCTAssertEqual(status, 200)
+        XCTAssertEqual(try JSONDecoder().decode(FocusOutput.self, from: data).label, "Sign In")
+    }
+
+    func testAccessibilityFocusWithNothingAtThePointIsNotFound() async throws {
+        try await self.present(self.button(title: "Sign In", identifier: "sign_in"))
+
+        let (data, status) = try await self.agent.run("accessibility_focus", ["x": -50, "y": -50])
+        XCTAssertEqual(status, 500)
+        XCTAssertEqual(try JSONDecoder().decode(AgentErrorBody.self, from: data).code, .notFound)
+    }
+
+    private struct FocusOutput: Decodable {
+        let ref: String
+        let label: String?
+        let screen_reader_running: Bool
+    }
+}

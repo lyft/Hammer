@@ -16,6 +16,8 @@ internal class AgentScreen(application: Application) {
     val idle = IdleWaiter(reader, main)
     val screenshots = Screenshots(reader, activities, main, Dispatchers.Default)
 
+    suspend fun accessibilityFocus(element: Element): FocusResult = withContext(main) { AccessibilityFocus.focus(element) }
+
     suspend fun snapshot(): Snapshot = withContext(main) { reader.read() }.also { references.assign(it.roots) }
 
     /** The snapshot, or null while the app has no window in the foreground. */
