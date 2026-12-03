@@ -36,6 +36,7 @@ internal object DescribeOutput {
         "hittable" to element.hittable.json,
         "needsSystemRead" to element.needsSystemRead.takeIf { it }?.json,
         "accessibilityClass" to element.accessibilityClass?.takeIf { element.needsSystemRead }?.json,
+        "actions" to element.actions.takeIf { it.isNotEmpty() }?.let { actions -> JsonValue.Array(actions.map { it.label.json }) },
         "children" to children.takeIf { it.isNotEmpty() }?.let { JsonValue.Array(it) },
     )
 }

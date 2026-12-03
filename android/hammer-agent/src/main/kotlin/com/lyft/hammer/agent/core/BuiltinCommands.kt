@@ -36,9 +36,9 @@ internal object BuiltinCommands {
     val describe = CommandDescriptor(
         name = "describe",
         summary = "Returns the tree of visible Views and Jetpack Compose semantics nodes in the app's windows, " +
-            "with their identifier, label, value, traits, frame in screen dp and whether touches reach " +
-            "them. Each has a ref, such as e12, that other commands take to target it. Containers " +
-            "without accessibility information are left out unless `all` is set.",
+            "with their identifier, label, value, traits, accessibility actions, frame in screen dp and " +
+            "whether touches reach them. Each has a ref, such as e12, that other commands take to target " +
+            "it. Containers without accessibility information are left out unless `all` is set.",
         parameters = listOf(
             Parameter("all", ParameterType.BooleanValue, "Include every visible view, even without accessibility information."),
         ),
@@ -63,6 +63,17 @@ internal object BuiltinCommands {
                 "Double tap a point",
                 mapOf("x" to JsonValue.Number(120), "y" to JsonValue.Number(340), "count" to JsonValue.Number(2)),
             ),
+        ),
+    )
+
+    val performAction = CommandDescriptor(
+        name = "perform_action",
+        summary = "Runs one of an element's accessibility actions, as TalkBack does, such as a card's button " +
+            "that only accessibility services reach. describe lists an element's actions.",
+        parameters = elementParameters() +
+            Parameter("action", ParameterType.StringValue, "The label of the action, from the element's actions.", isRequired = true),
+        examples = listOf(
+            Example("Run a card's Dismiss action", mapOf("ref" to JsonValue.String("e7"), "action" to JsonValue.String("Dismiss"))),
         ),
     )
 
@@ -235,6 +246,7 @@ internal object BuiltinCommands {
 
     /** Every built-in command, in the order the agent lists them. */
     val all: List<CommandDescriptor> = listOf(
-        describe, tap, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey, waitFor, waitForIdle, screenshot,
+        describe, tap, performAction, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey, waitFor, waitForIdle,
+        screenshot,
     )
 }

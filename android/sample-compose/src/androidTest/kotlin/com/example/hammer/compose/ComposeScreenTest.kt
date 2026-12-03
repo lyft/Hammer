@@ -49,6 +49,31 @@ class ComposeScreenTest {
     }
 
     @Test
+    fun describe_cardWithActions_listsTheirLabels() {
+        val card = agent.element { it.optString("identifier") == "message_card" }
+
+        assertThat(card?.getJSONArray("actions")?.toList()).containsExactly("Confirm", "Dismiss")
+    }
+
+    @Test
+    fun performAction_eachLabel_runsItsAction() {
+        agent.runOk("perform_action", arguments("identifier" to "message_card", "action" to "Confirm"))
+        agent.runOk("wait_for", arguments("label" to "Status: Confirmed", "timeout" to 5))
+
+        agent.runOk("perform_action", arguments("identifier" to "message_card", "action" to "Dismiss"))
+        agent.runOk("wait_for", arguments("label" to "Status: Dismissed", "timeout" to 5))
+    }
+
+    @Test
+    fun performAction_unknownLabel_isInvalid() {
+        val response = agent.run("perform_action", arguments("identifier" to "message_card", "action" to "Delete"))
+
+        assertThat(response.status).isEqualTo(400)
+        assertThat(JSONObject(response.body).getString("code")).isEqualTo("invalid_arguments")
+        assertThat(JSONObject(response.body).getString("hint")).contains("Confirm, Dismiss")
+    }
+
+    @Test
     fun tapByIdentifierLabelAndRef_countsEachTap() {
         agent.runOk("tap", arguments("identifier" to "count_button"))
         agent.runOk("wait_for", arguments("label" to "Count: 1", "timeout" to 5))

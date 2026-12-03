@@ -12,6 +12,7 @@ internal fun element(
     children: List<Element> = emptyList(),
     needsSystemRead: Boolean = false,
     accessibilityClass: String? = null,
+    actions: List<String> = emptyList(),
 ) = Element(
     owner = Any(),
     nodeId = null,
@@ -26,6 +27,7 @@ internal fun element(
     children = children,
     needsSystemRead = needsSystemRead,
     accessibilityClass = accessibilityClass,
+    actions = actions.map { ElementAction(it) { true } },
 ).also { it.ref = ref }
 
 internal val SCREEN = Frame(0.0, 0.0, 400.0, 800.0)

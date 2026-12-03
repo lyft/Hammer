@@ -20,8 +20,8 @@ struct PlatformCatalogTests {
     @Test
     func androidCatalogLeavesOutUIKitCommands() {
         #expect(BuiltinCommands.all(for: .android).map(\.name) == [
-            "describe", "tap", "long_press", "swipe", "edge_swipe", "drag", "pinch", "type_text", "press_key",
-            "wait_for", "wait_for_idle", "screenshot",
+            "describe", "tap", "perform_action", "long_press", "swipe", "edge_swipe", "drag", "pinch",
+            "type_text", "press_key", "wait_for", "wait_for_idle", "screenshot",
         ])
         #expect(BuiltinCommands.all(for: .iOS) == BuiltinCommands.all)
     }
@@ -29,7 +29,9 @@ struct PlatformCatalogTests {
     @Test
     func androidCatalogTakesTheSameArgumentsAsIOS() {
         let iOS = Dictionary(uniqueKeysWithValues: BuiltinCommands.all.map { ($0.name, $0) })
-        for command in BuiltinCommands.all(for: .android) {
+        let androidOnly: Set = ["perform_action"]
+        #expect(androidOnly.allSatisfy { iOS[$0] == nil })
+        for command in BuiltinCommands.all(for: .android) where !androidOnly.contains(command.name) {
             #expect(command.parameters.map(\.name) == iOS[command.name]?.parameters.map(\.name),
                     "\(command.name)")
         }
@@ -54,6 +56,8 @@ struct PlatformCatalogTests {
         #expect(!iOS.contains("deviceBack"))
         #expect(android.contains("`deviceBack`"))
         #expect(android.contains("a point in screen dp"))
+        #expect(android.contains("`perform-action`"))
+        #expect(!iOS.contains("perform"))
         #expect(!android.contains("## Live editing"))
         #expect(!android.contains("--udid"))
         #expect(!android.contains("SwiftUI"))

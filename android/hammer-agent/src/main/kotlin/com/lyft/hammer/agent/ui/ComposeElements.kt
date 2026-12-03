@@ -55,6 +55,7 @@ internal class ComposeElements(private val density: Double) {
             frame = (if (visible) visibleBounds else bounds).toFrame(density),
             visible = visible,
             consumesTouches = consumesTouches(config),
+            actions = actions(config),
             children = node.children.map { element(it, root, windowOrigin, if (visible) visibleBounds else Rect(), visible) },
         )
     }
@@ -109,6 +110,17 @@ internal class ComposeElements(private val density: Double) {
         Role.Checkbox, Role.Switch, Role.RadioButton -> Traits.TOGGLE_BUTTON
         Role.Image -> Traits.IMAGE
         else -> null
+    }
+
+    /** The click, when it has a label, such as a card's button that only accessibility services reach, then the custom actions. */
+    private fun actions(config: SemanticsConfiguration): List<ElementAction> {
+        val click = config.getOrNull(SemanticsActions.OnClick)?.let { click ->
+            val label = click.label
+            val perform = click.action
+            if (label.isNullOrEmpty() || perform == null) null else ElementAction(label, perform)
+        }
+        val custom = config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { ElementAction(it.label, it.action) }
+        return listOfNotNull(click) + custom
     }
 
     private fun consumesTouches(config: SemanticsConfiguration): Boolean =

@@ -379,13 +379,15 @@ Undoes changes newest first and returns a summary of each. A constraint change b
 
 ## On Android
 
-An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: every command above except `hierarchy`, `inspect` and live editing, with the same arguments, output and errors. Its own rules, which every Android agent must follow so clients can rely on them:
+An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: every command above except `hierarchy`, `inspect` and live editing, with the same arguments, output and errors, and `perform_action`. Its own rules, which every Android agent must follow so clients can rely on them:
 
 - **Coordinates:** frames, points and distances are in screen dp, and `screenshot`'s `scale` is pixels per dp.
 - **Elements:** `describe` lists the app's Views, and for Jetpack Compose the merged semantics tree, the tree accessibility services see.
   - A View's `identifier` is the entry name of its resource id, such as `submit` for `com.example:id/submit`. A Compose node's is its `testTag`.
   - `label` is the content description, else the text. `value` is a text field's text, or `1` or `0` for a checkable element such as a switch.
   - `traits` use Hammer's trait names, from the platform's accessibility roles: `toggleButton` for a switch or checkbox, `button` for a clickable element with no more specific role, `header` for a heading, `selected` when selected or checked, `notEnabled` when disabled.
+  - `actions` lists the labels of a Compose node's accessibility actions that TalkBack offers by name: its click's label, such as `Verify` for a card whose button only accessibility services reach, then its custom actions. It is left out when there are none.
+- **Accessibility actions:** `perform_action` runs one of an element's `actions` by its label, as TalkBack does, instead of touching the element. It takes the element arguments and `action`, fails with `invalid_arguments` and the element's actions when it has no action with that label, and with `failed` when the app's action returns false.
 - **Windows:** commands see every window of the app on screen, such as an activity and its dialogs, listed back to front. A finishing activity's windows are left out. While the app has no window on screen, commands fail with `not_ready`, and `wait_for` keeps waiting, counting every element as gone.
 - **Keys:** `press_key` also takes `deviceBack`, which goes back in the frontmost window as the device's back button does, running the app's own back handling. At the app's root, that can leave the app. `home` is the keyboard's Home key, as on iOS, since the device's home button is outside the app.
 - **Edge swipes:** `edge_swipe` only reaches the app's own views. The system's back and home gestures are outside the app.

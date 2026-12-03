@@ -18,6 +18,9 @@ internal class AgentScreen(application: Application) {
 
     suspend fun snapshot(): Snapshot = withContext(main) { reader.read() }.also { references.assign(it.roots) }
 
+    /** Runs [action] on the main thread, returning whether it ran. */
+    suspend fun perform(action: ElementAction): Boolean = withContext(main) { action.perform() }
+
     /** The snapshot, or null while the app has no window in the foreground. */
     suspend fun snapshotOrNull(): Snapshot? =
         withContext(main) { reader.readOrNull() }?.also { references.assign(it.roots) }

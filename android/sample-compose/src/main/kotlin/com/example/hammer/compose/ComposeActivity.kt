@@ -32,12 +32,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 
-/** A Compose screen: a text field, a counter, an area to pinch and a list to scroll. */
+/** A Compose screen: a text field, a counter, a card with accessibility actions, an area to pinch and a list to scroll. */
 class ComposeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +61,7 @@ class ComposeActivity : ComponentActivity() {
 private fun ComposeScreen() {
     var message by rememberSaveable { mutableStateOf("") }
     var count by rememberSaveable { mutableIntStateOf(0) }
+    var status by rememberSaveable { mutableStateOf("New") }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     val zoomState = rememberTransformableState { change, _, _ -> zoom *= change }
     Column(Modifier.safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -74,6 +80,20 @@ private fun ComposeScreen() {
         Row(Modifier.fillMaxWidth().clickable { count++ }.testTag("blank_description_row")) {
             Text("Add to count", Modifier.semantics { contentDescription = "" })
         }
+        // A card read as one element, whose buttons accessibility services reach only as its actions
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics {
+                testTag = "message_card"
+                contentDescription = "Confirm your email"
+                onClick(label = "Confirm") { status = "Confirmed"; true }
+                customActions = listOf(CustomAccessibilityAction("Dismiss") { status = "Dismissed"; true })
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Confirm your email", Modifier.weight(1f))
+            Button(onClick = { status = "Confirmed" }) { Text("Confirm") }
+        }
+        Text("Status: $status", Modifier.testTag("status"))
         Box(
             Modifier.fillMaxWidth().height(ZOOM_AREA_HEIGHT.dp).border(1.dp, MaterialTheme.colorScheme.outline)
                 .testTag("zoom_area").transformable(zoomState),

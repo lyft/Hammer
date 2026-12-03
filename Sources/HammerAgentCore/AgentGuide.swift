@@ -31,7 +31,7 @@ public enum AgentGuide {
         case .android:
             [
                 self.androidIntroduction, self.workflow, self.targeting(unit: "screen dp"),
-                self.androidSystemUI, self.androidBack, self.errors,
+                self.androidActions, self.androidSystemUI, self.androidBack, self.errors,
             ]
         }
         let usage = sections.joined(separator: "\n\n").replacingOccurrences(of: "{tap}", with: tap)
@@ -132,6 +132,14 @@ public enum AgentGuide {
         Those elements have refs starting with `s`, which stop working once the element moves, such as \
         after scrolling: call `describe` again. When the helper stops during an action, the error says the \
         action may have run: call `describe` before retrying it.
+        """
+
+    private static let androidActions = """
+        ## Accessibility actions
+
+        An element can offer `actions` in `describe`, such as a card with `"actions": ["Verify", \
+        "Dismiss"]` whose buttons only accessibility services reach. Tapping it may do nothing: call \
+        `perform_action` with the element and the `action` label instead, as TalkBack does.
         """
 
     private static let androidBack = """
