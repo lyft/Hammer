@@ -138,6 +138,10 @@ final class AgentActionTests: XCTestCase {
     }
 
     func testPerformActionRunsACombinedChildsButton() async throws {
+        guard #available(iOS 18, *) else {
+            throw XCTSkip("SwiftUI lists a combined child's button as a custom action from iOS 18")
+        }
+
         let model = ActionModel()
         self.hostEventGenerator = try await EventGenerator(view: VStack {
             Text("Confirm your email")
