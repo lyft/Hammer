@@ -70,7 +70,7 @@ class DescribeOutputTest {
     fun json_elementWithActions_listsTheirLabels() {
         val card = element(
             "e7", Frame(0.0, 100.0, 400.0, 80.0), label = "Verify your email", consumesTouches = true,
-            actions = listOf("Verify", "Dismiss"),
+            actions = listOf(ElementAction(ElementAction.ACTIVATE, "Verify"), ElementAction(ElementAction.CUSTOM, "Dismiss")),
         )
         val page = Snapshot(listOf(window(element("e2", SCREEN, children = listOf(card)))), SCREEN)
 
@@ -79,7 +79,7 @@ class DescribeOutputTest {
                 """
                 [{"ref": "e7", "type": "android.view.View", "label": "Verify your email",
                   "frame": {"x": 0, "y": 100, "width": 400, "height": 80}, "hittable": true,
-                  "actions": ["Verify", "Dismiss"]}]
+                  "actions": [{"kind": "activate", "label": "Verify"}, {"kind": "custom", "label": "Dismiss"}]}]
                 """,
             ),
         )

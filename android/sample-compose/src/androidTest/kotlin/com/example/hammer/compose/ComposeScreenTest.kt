@@ -52,7 +52,10 @@ class ComposeScreenTest {
     fun describe_cardWithActions_listsTheirLabels() {
         val card = agent.element { it.optString("identifier") == "message_card" }
 
-        assertThat(card?.getJSONArray("actions")?.toList()).containsExactly("Confirm", "Dismiss")
+        val actions = card!!.getJSONArray("actions")
+        val kindsAndLabels = (0 until actions.length()).map { actions.getJSONObject(it).let { action -> action.getString("kind") to action.getString("label") } }
+
+        assertThat(kindsAndLabels).containsExactly("activate" to "Confirm", "custom" to "Dismiss")
     }
 
     @Test
@@ -70,7 +73,7 @@ class ComposeScreenTest {
 
         assertThat(response.status).isEqualTo(400)
         assertThat(JSONObject(response.body).getString("code")).isEqualTo("invalid_arguments")
-        assertThat(JSONObject(response.body).getString("hint")).contains("Confirm, Dismiss")
+        assertThat(JSONObject(response.body).getString("hint")).isEqualTo("Its actions are Confirm (activate), Dismiss (custom)")
     }
 
     @Test

@@ -11,7 +11,7 @@ package com.lyft.hammer.agent.ui
  *   page's, which the hammer tool reads through its system helper.
  * @property accessibilityClass the class accessibility services read a [needsSystemRead] view as, such as
  *   `android.webkit.WebView` for a web view of any subclass, so the tool finds it in the helper's read.
- * @property actions the labels of its accessibility actions, which TalkBack offers by name (see [AccessibilityActions]).
+ * @property actions its accessibility actions with a label, which TalkBack offers by name (see [AccessibilityActions]).
  */
 internal class Element(
     val owner: Any,
@@ -27,7 +27,7 @@ internal class Element(
     val children: List<Element>,
     val needsSystemRead: Boolean = false,
     val accessibilityClass: String? = null,
-    val actions: List<String> = emptyList(),
+    val actions: List<ElementAction> = emptyList(),
 ) {
     var ref: String = ""
     var hittable: Boolean = false
@@ -49,6 +49,14 @@ internal class Element(
 
     private companion object {
         val ACTIONABLE_TRAITS = setOf(Traits.BUTTON, Traits.LINK, Traits.ADJUSTABLE)
+    }
+}
+
+/** An accessibility action of an element: its own action, a click with a label, or one it adds. */
+internal data class ElementAction(val kind: String, val label: String) {
+    companion object {
+        const val ACTIVATE = "activate"
+        const val CUSTOM = "custom"
     }
 }
 

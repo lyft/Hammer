@@ -77,17 +77,9 @@ extension BuiltinCommands {
 
         public static let performAction = CommandDescriptor(
             name: "perform_action",
-            summary: """
-                Runs one of an element's accessibility actions, as TalkBack does, such as a card's button \
-                that only accessibility services reach. describe lists an element's actions.
-                """,
-            parameters: elementParameters() + [
-                .init("action", .string, "The label of the action, from the element's actions.",
-                      isRequired: true),
-            ],
-            examples: [
-                .init("Run a card's Dismiss action", ["ref": "e7", "action": "Dismiss"]),
-            ]
+            summary: BuiltinCommands.performAction.summary,
+            parameters: elementParameters() + BuiltinCommands.actionParameters,
+            examples: BuiltinCommands.performAction.examples
         )
 
         public static let longPress = CommandDescriptor(

@@ -76,17 +76,47 @@ internal object TargetResolver {
     fun touchPoint(target: Target, snapshot: Snapshot): Point = when (target) {
         Target.None -> snapshot.windowFrame.center
         is Target.At -> target.point
-        is Target.Ref, is Target.Query -> {
-            val element = element(target, snapshot)
-            if (!element.visible) {
-                throw AgentError("Element ${element.ref} is not visible", AgentErrorCode.NOT_VISIBLE, NOT_VISIBLE_HINT)
-            }
-            if (!element.hittable) {
-                val cover = snapshot.receiver(element.touchPoint)?.let { ", ${it.ref} (${it.type}) takes touches at its location" }
-                throw AgentError("Element ${element.ref} is not hittable${cover.orEmpty()}", AgentErrorCode.NOT_HITTABLE, NOT_HITTABLE_HINT)
-            }
-            element.touchPoint
+        is Target.Ref, is Target.Query -> reachable(element(target, snapshot), snapshot).touchPoint
+    }
+
+    /** The element to run an accessibility action of: like a tap, it must be visible and hittable, and enabled too. */
+    fun actionTarget(target: Target, snapshot: Snapshot): Element {
+        val element = reachable(element(target, snapshot), snapshot)
+        if (Traits.NOT_ENABLED in element.traits) {
+            throw AgentError("Element ${element.ref} is not enabled", AgentErrorCode.FAILED, "Screen readers can't run its actions either")
         }
+        return element
+    }
+
+    /** The action of [element] with [label], and [kind] when given. */
+    fun action(element: Element, label: String, kind: String?): ElementAction {
+        val matches = element.actions.filter { it.label == label && (kind == null || it.kind == kind) }
+        return matches.singleOrNull() ?: when {
+            matches.isEmpty() -> throw Target.invalid(
+                "${element.ref} has no action \"$label\"",
+                hint = if (element.actions.isEmpty()) {
+                    "It has no accessibility actions"
+                } else {
+                    "Its actions are ${element.actions.joinToString(", ") { "${it.label} (${it.kind})" }}"
+                },
+            )
+            else -> throw AgentError(
+                "${element.ref} has ${matches.size} actions labeled \"$label\"",
+                AgentErrorCode.AMBIGUOUS_TARGET,
+                "Pass kind ${matches.joinToString(" or ") { it.kind }}",
+            )
+        }
+    }
+
+    private fun reachable(element: Element, snapshot: Snapshot): Element {
+        if (!element.visible) {
+            throw AgentError("Element ${element.ref} is not visible", AgentErrorCode.NOT_VISIBLE, NOT_VISIBLE_HINT)
+        }
+        if (!element.hittable) {
+            val cover = snapshot.receiver(element.touchPoint)?.let { ", ${it.ref} (${it.type}) takes touches at its location" }
+            throw AgentError("Element ${element.ref} is not hittable${cover.orEmpty()}", AgentErrorCode.NOT_HITTABLE, NOT_HITTABLE_HINT)
+        }
+        return element
     }
 
     private fun match(query: Target.Query, snapshot: Snapshot): Element =

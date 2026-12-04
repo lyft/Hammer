@@ -29,9 +29,7 @@ struct PlatformCatalogTests {
     @Test
     func androidCatalogTakesTheSameArgumentsAsIOS() {
         let iOS = Dictionary(uniqueKeysWithValues: BuiltinCommands.all.map { ($0.name, $0) })
-        let androidOnly: Set = ["perform_action"]
-        #expect(androidOnly.allSatisfy { iOS[$0] == nil })
-        for command in BuiltinCommands.all(for: .android) where !androidOnly.contains(command.name) {
+        for command in BuiltinCommands.all(for: .android) {
             #expect(command.parameters.map(\.name) == iOS[command.name]?.parameters.map(\.name),
                     "\(command.name)")
         }
@@ -56,8 +54,8 @@ struct PlatformCatalogTests {
         #expect(!iOS.contains("deviceBack"))
         #expect(android.contains("`deviceBack`"))
         #expect(android.contains("a point in screen dp"))
+        #expect(iOS.contains("`perform-action`"))
         #expect(android.contains("`perform-action`"))
-        #expect(!iOS.contains("perform"))
         #expect(!android.contains("## Live editing"))
         #expect(!android.contains("--udid"))
         #expect(!android.contains("SwiftUI"))

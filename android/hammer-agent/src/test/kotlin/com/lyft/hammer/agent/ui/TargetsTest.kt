@@ -135,6 +135,57 @@ class TargetsTest {
         assertThat(error.message).isEqualTo("Element e2 is not hittable, e3 (android.view.View) takes touches at its location")
     }
 
+    @Test
+    fun actionTarget_coveredElement_isNotHittable() {
+        val card = element("e2", Frame(0.0, 0.0, 10.0, 10.0), label = "Card", consumesTouches = true, actions = listOf(verify))
+        val scrim = element("e3", Frame(0.0, 0.0, 400.0, 400.0), consumesTouches = true)
+
+        val error = catchThrowableOfType(
+            { TargetResolver.actionTarget(Target.Ref("e2"), Snapshot(listOf(window(card, scrim)), SCREEN)) },
+            AgentError::class.java,
+        )
+
+        assertThat(error.code).isEqualTo("not_hittable")
+    }
+
+    @Test
+    fun actionTarget_disabledElement_fails() {
+        val card = element("e2", Frame(0.0, 0.0, 10.0, 10.0), traits = setOf("notEnabled"), consumesTouches = true, actions = listOf(verify))
+
+        val error = catchThrowableOfType(
+            { TargetResolver.actionTarget(Target.Ref("e2"), Snapshot(listOf(window(card)), SCREEN)) },
+            AgentError::class.java,
+        )
+
+        assertThat(error.code).isEqualTo("failed")
+        assertThat(error.message).isEqualTo("Element e2 is not enabled")
+    }
+
+    @Test
+    fun action_labelOfTwoKinds_isAmbiguousUntilAKindPicksOne() {
+        val dismiss = ElementAction(ElementAction.ACTIVATE, "Dismiss")
+        val customDismiss = ElementAction(ElementAction.CUSTOM, "Dismiss")
+        val card = element("e2", SCREEN, actions = listOf(dismiss, customDismiss))
+
+        val error = catchThrowableOfType({ TargetResolver.action(card, "Dismiss", kind = null) }, AgentError::class.java)
+
+        assertThat(error.code).isEqualTo("ambiguous_target")
+        assertThat(TargetResolver.action(card, "Dismiss", ElementAction.CUSTOM)).isEqualTo(customDismiss)
+    }
+
+    @Test
+    fun action_unknownLabel_listsTheActions() {
+        val card = element("e2", SCREEN, actions = listOf(verify, ElementAction(ElementAction.CUSTOM, "Dismiss")))
+
+        val error = catchThrowableOfType({ TargetResolver.action(card, "Delete", kind = null) }, AgentError::class.java)
+
+        assertThat(error.code).isEqualTo("invalid_arguments")
+        assertThat(error.message).isEqualTo("e2 has no action \"Delete\"")
+        assertThat(error.hint).isEqualTo("Its actions are Verify (activate), Dismiss (custom)")
+    }
+
+    private val verify = ElementAction(ElementAction.ACTIVATE, "Verify")
+
     private fun parseError(arguments: String): AgentError =
         catchThrowableOfType({ Target.parse(json(arguments)) }, AgentError::class.java)
 

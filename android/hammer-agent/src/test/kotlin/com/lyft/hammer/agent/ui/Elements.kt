@@ -12,7 +12,7 @@ internal fun element(
     children: List<Element> = emptyList(),
     needsSystemRead: Boolean = false,
     accessibilityClass: String? = null,
-    actions: List<String> = emptyList(),
+    actions: List<ElementAction> = emptyList(),
 ) = Element(
     owner = Any(),
     nodeId = null,

@@ -66,12 +66,23 @@ internal object BuiltinCommands {
         ),
     )
 
+    val ACTION_KINDS = listOf("activate", "custom")
+
     val performAction = CommandDescriptor(
         name = "perform_action",
-        summary = "Runs one of an element's accessibility actions, as TalkBack does, such as a card's button " +
-            "that only accessibility services reach. describe lists an element's actions.",
-        parameters = elementParameters() +
-            Parameter("action", ParameterType.StringValue, "The label of the action, from the element's actions.", isRequired = true),
+        summary = "Runs one of an element's accessibility actions from describe, the way a screen reader runs it, " +
+            "such as a card's button that only a screen reader reaches. Prefer tap, which tests what a touch " +
+            "does: use this only when the action has no touch target or a tap didn't work. It fails like tap " +
+            "when the element isn't visible or hittable, and when it isn't enabled.",
+        parameters = elementParameters() + listOf(
+            Parameter("action", ParameterType.StringValue, "The label of the action, from the element's actions in describe.", isRequired = true),
+            Parameter(
+                "kind",
+                ParameterType.Choice(ACTION_KINDS),
+                "The kind of the action, when two have the label: activate for the element's own action, custom " +
+                    "for one it adds.",
+            ),
+        ),
         examples = listOf(
             Example("Run a card's Dismiss action", mapOf("ref" to JsonValue.String("e7"), "action" to JsonValue.String("Dismiss"))),
         ),

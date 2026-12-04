@@ -183,13 +183,25 @@
       {
         "isRequired" : true,
         "name" : "action",
-        "summary" : "The label of the action, from the element's actions.",
+        "summary" : "The label of the action, from the element's actions in describe.",
         "type" : {
           "type" : "string"
         }
+      },
+      {
+        "isRequired" : false,
+        "name" : "kind",
+        "summary" : "The kind of the action, when two have the label: activate for the element's own action, custom for one it adds.",
+        "type" : {
+          "type" : "choice",
+          "values" : [
+            "activate",
+            "custom"
+          ]
+        }
       }
     ],
-    "summary" : "Runs one of an element's accessibility actions, as TalkBack does, such as a card's button that only accessibility services reach. describe lists an element's actions."
+    "summary" : "Runs one of an element's accessibility actions from describe, the way a screen reader runs it, such as a card's button that only a screen reader reaches. Prefer tap, which tests what a touch does: use this only when the action has no touch target or a tap didn't work. It fails like tap when the element isn't visible or hittable, and when it isn't enabled."
   },
   {
     "examples" : [

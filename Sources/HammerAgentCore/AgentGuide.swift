@@ -25,13 +25,14 @@ public enum AgentGuide {
         let sections = switch platform {
         case .iOS:
             [
-                self.iOSIntroduction, self.workflow, self.targeting(unit: "window points"), self.iOSSystemUI,
-                self.iOSWebPages, self.liveEditing, self.errors,
+                self.iOSIntroduction, self.workflow, self.targeting(unit: "window points"),
+                self.actions(reader: "VoiceOver"), self.iOSSystemUI, self.iOSWebPages, self.liveEditing,
+                self.errors,
             ]
         case .android:
             [
                 self.androidIntroduction, self.workflow, self.targeting(unit: "screen dp"),
-                self.androidActions, self.androidSystemUI, self.androidBack, self.errors,
+                self.actions(reader: "TalkBack"), self.androidSystemUI, self.androidBack, self.errors,
             ]
         }
         let usage = sections.joined(separator: "\n\n").replacingOccurrences(of: "{tap}", with: tap)
@@ -134,13 +135,17 @@ public enum AgentGuide {
         action may have run: call `describe` before retrying it.
         """
 
-    private static let androidActions = """
-        ## Accessibility actions
+    private static func actions(reader: String) -> String {
+        return """
+            ## Accessibility actions
 
-        An element can offer `actions` in `describe`, such as a card with `"actions": ["Confirm", \
-        "Dismiss"]` whose buttons only accessibility services reach. Tapping it may do nothing: call \
-        `perform_action` with the element and the `action` label instead, as TalkBack does.
-        """
+            `describe` lists the actions \(reader) offers on an element by name as its `actions`, such as \
+            `[{"kind": "activate", "label": "Confirm"}, {"kind": "custom", "label": "Dismiss"}]`. Prefer \
+            `tap`, which tests what a touch does. Call `perform_action` with the element and the action's \
+            `label` only when the action has no touch target, such as a card whose buttons only \(reader) \
+            reaches, or when a tap didn't do it.
+            """
+    }
 
     private static let androidBack = """
         ## Going back

@@ -62,7 +62,9 @@ class ViewsOnlyTest {
 
         val greeting = agent.element { it.optString("identifier") == "greeting" }
 
-        assertThat(greeting?.getJSONArray("actions")?.getString(0)).isEqualTo("Clear")
+        val action = greeting!!.getJSONArray("actions").getJSONObject(0)
+
+        assertThat(action.getString("kind") to action.getString("label")).isEqualTo("custom" to "Clear")
     }
 
     @Test
