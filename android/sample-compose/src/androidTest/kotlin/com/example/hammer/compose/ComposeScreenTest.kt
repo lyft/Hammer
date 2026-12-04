@@ -1,6 +1,8 @@
 package com.example.hammer.compose
 
+import android.app.Dialog
 import android.util.Base64
+import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lyft.hammer.agent.testing.AgentClient
@@ -74,6 +76,17 @@ class ComposeScreenTest {
         assertThat(response.status).isEqualTo(400)
         assertThat(JSONObject(response.body).getString("code")).isEqualTo("invalid_arguments")
         assertThat(JSONObject(response.body).getString("hint")).isEqualTo("Its actions are Confirm (activate), Dismiss (custom)")
+    }
+
+    @Test
+    fun performAction_cardBehindADialog_isNotHittable() {
+        scenario.onActivity { Dialog(it).apply { setContentView(Button(it).apply { text = "Inside" }) }.show() }
+        agent.runOk("wait_for", arguments("label" to "Inside", "timeout" to 5))
+
+        val response = agent.run("perform_action", arguments("identifier" to "message_card", "action" to "Dismiss"))
+
+        assertThat(JSONObject(response.body).getString("code")).isEqualTo("not_hittable")
+        assertThat(agent.element { it.optString("label") == "Status: Dismissed" }).isNull()
     }
 
     @Test

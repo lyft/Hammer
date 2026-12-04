@@ -6,8 +6,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 /**
  * The accessibility actions of an element that have a label, which TalkBack offers by name, such as a
  * card's click labelled "Confirm" or its custom "Dismiss". They are read from and run through the
- * element's accessibility node, as TalkBack does, so Views and Compose nodes work alike. Every method
- * runs on the main thread.
+ * element's accessibility node, the path accessibility services use, so Views and Compose nodes work
+ * alike. Every method runs on the main thread.
  */
 internal object AccessibilityActions {
 

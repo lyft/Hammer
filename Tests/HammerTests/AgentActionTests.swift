@@ -1,6 +1,7 @@
 import Hammer
 import HammerAgent
 import HammerAgentCore
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -120,6 +121,38 @@ final class AgentActionTests: XCTestCase {
         XCTAssertFalse(dismissed)
     }
 
+    func testPerformActionRunsASwiftUIAction() async throws {
+        let model = ActionModel()
+        self.hostEventGenerator = try await EventGenerator(view: Text("Confirm your email")
+            .frame(width: 300, height: 100)
+            .accessibilityIdentifier("card")
+            .accessibilityAction(named: "Dismiss") { model.count += 1 })
+
+        let (data, _) = try await self.agent.run("describe")
+        let (_, status) = try await self.performAction("Dismiss")
+
+        let output = try XCTUnwrap(String(bytes: data, encoding: .utf8))
+        XCTAssertTrue(output.contains(#""actions":[{"kind":"custom","label":"Dismiss"}]"#), output)
+        XCTAssertEqual(status, 200)
+        XCTAssertEqual(model.count, 1)
+    }
+
+    func testPerformActionRunsACombinedChildsButton() async throws {
+        let model = ActionModel()
+        self.hostEventGenerator = try await EventGenerator(view: VStack {
+            Text("Confirm your email")
+            Button("Verify") { model.count += 1 }
+        }
+        .frame(width: 300, height: 100)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("card"))
+
+        let (_, status) = try await self.performAction("Verify")
+
+        XCTAssertEqual(status, 200)
+        XCTAssertEqual(model.count, 1)
+    }
+
     private func performAction(_ label: String) async throws -> (Data, Int) {
         return try await self.agent.run("perform_action", ["identifier": "card", "action": .string(label)])
     }
@@ -153,4 +186,9 @@ private final class ActionTarget: NSObject {
         self.count += 1
         return true
     }
+}
+
+@MainActor
+private final class ActionModel {
+    var count = 0
 }
