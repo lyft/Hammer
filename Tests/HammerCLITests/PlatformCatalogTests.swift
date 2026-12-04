@@ -20,8 +20,8 @@ struct PlatformCatalogTests {
     @Test
     func androidCatalogLeavesOutUIKitCommands() {
         #expect(BuiltinCommands.all(for: .android).map(\.name) == [
-            "describe", "tap", "long_press", "swipe", "edge_swipe", "drag", "pinch", "type_text", "press_key",
-            "wait_for", "wait_for_idle", "screenshot",
+            "describe", "tap", "perform_action", "long_press", "swipe", "edge_swipe", "drag", "pinch",
+            "type_text", "press_key", "wait_for", "wait_for_idle", "screenshot",
         ])
         #expect(BuiltinCommands.all(for: .iOS) == BuiltinCommands.all)
     }
@@ -54,6 +54,8 @@ struct PlatformCatalogTests {
         #expect(!iOS.contains("deviceBack"))
         #expect(android.contains("`deviceBack`"))
         #expect(android.contains("a point in screen dp"))
+        #expect(iOS.contains("`perform-action`"))
+        #expect(android.contains("`perform-action`"))
         #expect(!android.contains("## Live editing"))
         #expect(!android.contains("--udid"))
         #expect(!android.contains("SwiftUI"))

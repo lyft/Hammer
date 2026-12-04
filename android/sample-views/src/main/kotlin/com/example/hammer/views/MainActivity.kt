@@ -5,8 +5,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.core.view.ViewCompat
 
-/** A Views screen with a field and a button that greets. */
+/** A Views screen with a field, a button that greets and a greeting that accessibility services can clear. */
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,6 +19,11 @@ class MainActivity : ComponentActivity() {
         findViewById<TextView>(R.id.note).contentDescription = ""
         findViewById<Button>(R.id.greet_button).setOnClickListener {
             greeting.text = getString(R.string.greeting, name.text)
+        }
+        // An action only accessibility services reach
+        ViewCompat.addAccessibilityAction(greeting, "Clear") { _, _ ->
+            greeting.text = ""
+            true
         }
     }
 }

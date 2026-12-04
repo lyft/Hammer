@@ -29,9 +29,9 @@ public enum BuiltinCommands {
         name: "describe",
         summary: """
             Returns the tree of visible views and accessibility elements in the key window, with their \
-            identifier, label, value, traits, frame in window points and whether touches reach them. \
-            Each has a ref, such as e12, that other commands take to target it. Containers without \
-            accessibility information are left out unless `all` is set.
+            identifier, label, value, traits, accessibility actions, frame in window points and whether \
+            touches reach them. Each has a ref, such as e12, that other commands take to target it. \
+            Containers without accessibility information are left out unless `all` is set.
             """,
         parameters: [
             .init("all", .boolean, "Include every visible view, even without accessibility information."),
@@ -55,6 +55,34 @@ public enum BuiltinCommands {
             .init("Tap the button labeled Continue", ["label": "Continue", "traits": ["button"]]),
             .init("Tap an element from describe", ["ref": "e12"]),
             .init("Double tap a point", ["x": 120, "y": 340, "count": 2]),
+        ]
+    )
+
+    /// The kinds of accessibility actions: the element's own action, which `tap` usually runs too, and the
+    /// actions it adds, such as a card's Dismiss.
+    public static let actionKinds = ["activate", "custom"]
+
+    /// The parameters that pick one of an element's accessibility actions.
+    public static let actionParameters: [CommandDescriptor.Parameter] = [
+        .init("action", .string, "The label of the action, from the element's actions in describe.",
+              isRequired: true),
+        .init("kind", .choice(actionKinds), """
+            The kind of the action, when two have the label: activate for the element's own action, custom \
+            for one it adds.
+            """),
+    ]
+
+    public static let performAction = CommandDescriptor(
+        name: "perform_action",
+        summary: """
+            Runs one of an element's accessibility actions from describe, the way a screen reader runs it, \
+            such as a card's button that only a screen reader reaches. Prefer tap, which tests what a touch \
+            does: use this only when the action has no touch target or a tap didn't work. It fails like tap \
+            when the element isn't visible or hittable, and when it isn't enabled.
+            """,
+        parameters: elementParameters(role: "element") + actionParameters,
+        examples: [
+            .init("Run a card's Dismiss action", ["ref": "e7", "action": "Dismiss"]),
         ]
     )
 
@@ -209,7 +237,7 @@ public enum BuiltinCommands {
 
     /// Every builtin command.
     public static let all = [
-        describe, hierarchy, inspect, tap, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey,
-        waitFor, waitForIdle, screenshot, setProperty, setConstraint, addConstraint, revert,
+        describe, hierarchy, inspect, tap, performAction, longPress, swipe, edgeSwipe, drag, pinch, typeText,
+        pressKey, waitFor, waitForIdle, screenshot, setProperty, setConstraint, addConstraint, revert,
     ]
 }

@@ -1,6 +1,8 @@
 package com.example.hammer.compose
 
+import android.app.Dialog
 import android.util.Base64
+import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lyft.hammer.agent.testing.AgentClient
@@ -46,6 +48,45 @@ class ComposeScreenTest {
         val row = agent.element { it.optString("identifier") == "blank_description_row" }
 
         assertThat(row?.optString("label")).isEqualTo("Add to count")
+    }
+
+    @Test
+    fun describe_cardWithActions_listsTheirLabels() {
+        val card = agent.element { it.optString("identifier") == "message_card" }
+
+        val actions = card!!.getJSONArray("actions")
+        val kindsAndLabels = (0 until actions.length()).map { actions.getJSONObject(it).let { action -> action.getString("kind") to action.getString("label") } }
+
+        assertThat(kindsAndLabels).containsExactly("activate" to "Confirm", "custom" to "Dismiss")
+    }
+
+    @Test
+    fun performAction_eachLabel_runsItsAction() {
+        agent.runOk("perform_action", arguments("identifier" to "message_card", "action" to "Confirm"))
+        agent.runOk("wait_for", arguments("label" to "Status: Confirmed", "timeout" to 5))
+
+        agent.runOk("perform_action", arguments("identifier" to "message_card", "action" to "Dismiss"))
+        agent.runOk("wait_for", arguments("label" to "Status: Dismissed", "timeout" to 5))
+    }
+
+    @Test
+    fun performAction_unknownLabel_isInvalid() {
+        val response = agent.run("perform_action", arguments("identifier" to "message_card", "action" to "Delete"))
+
+        assertThat(response.status).isEqualTo(400)
+        assertThat(JSONObject(response.body).getString("code")).isEqualTo("invalid_arguments")
+        assertThat(JSONObject(response.body).getString("hint")).isEqualTo("Its actions are Confirm (activate), Dismiss (custom)")
+    }
+
+    @Test
+    fun performAction_cardBehindADialog_isNotHittable() {
+        scenario.onActivity { Dialog(it).apply { setContentView(Button(it).apply { text = "Inside" }) }.show() }
+        agent.runOk("wait_for", arguments("label" to "Inside", "timeout" to 5))
+
+        val response = agent.run("perform_action", arguments("identifier" to "message_card", "action" to "Dismiss"))
+
+        assertThat(JSONObject(response.body).getString("code")).isEqualTo("not_hittable")
+        assertThat(agent.element { it.optString("label") == "Status: Dismissed" }).isNull()
     }
 
     @Test

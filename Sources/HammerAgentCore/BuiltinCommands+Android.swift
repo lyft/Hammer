@@ -58,9 +58,9 @@ extension BuiltinCommands {
             name: "describe",
             summary: """
                 Returns the tree of visible Views and Jetpack Compose semantics nodes in the app's windows, \
-                with their identifier, label, value, traits, frame in screen dp and whether touches reach \
-                them. Each has a ref, such as e12, that other commands take to target it. Containers \
-                without accessibility information are left out unless `all` is set.
+                with their identifier, label, value, traits, accessibility actions, frame in screen dp and \
+                whether touches reach them. Each has a ref, such as e12, that other commands take to target \
+                it. Containers without accessibility information are left out unless `all` is set.
                 """,
             parameters: BuiltinCommands.describe.parameters,
             examples: BuiltinCommands.describe.examples
@@ -73,6 +73,13 @@ extension BuiltinCommands {
                 .init("count", .integer, "The number of taps, 2 for a double tap. Defaults to 1."),
             ],
             examples: BuiltinCommands.tap.examples
+        )
+
+        public static let performAction = CommandDescriptor(
+            name: "perform_action",
+            summary: BuiltinCommands.performAction.summary,
+            parameters: elementParameters() + BuiltinCommands.actionParameters,
+            examples: BuiltinCommands.performAction.examples
         )
 
         public static let longPress = CommandDescriptor(
@@ -190,8 +197,8 @@ extension BuiltinCommands {
 
         /// Every built-in command of an Android agent.
         public static let all = [
-            describe, tap, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey, waitFor, waitForIdle,
-            screenshot,
+            describe, tap, performAction, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey,
+            waitFor, waitForIdle, screenshot,
         ]
 
         private static func swipeParameters(direction: String) -> [CommandDescriptor.Parameter] {

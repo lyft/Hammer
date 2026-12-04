@@ -54,6 +54,7 @@ internal class ViewElements(private val density: Double) {
             children = children,
             needsSystemRead = needsSystemRead,
             accessibilityClass = if (needsSystemRead) view.accessibilityClassName?.toString() else null,
+            actions = AccessibilityActions.actions(view, null),
         )
     }
 

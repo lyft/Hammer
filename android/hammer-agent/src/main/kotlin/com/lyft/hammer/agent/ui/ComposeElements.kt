@@ -55,6 +55,7 @@ internal class ComposeElements(private val density: Double) {
             frame = (if (visible) visibleBounds else bounds).toFrame(density),
             visible = visible,
             consumesTouches = consumesTouches(config),
+            actions = AccessibilityActions.actions(root, node.id),
             children = node.children.map { element(it, root, windowOrigin, if (visible) visibleBounds else Rect(), visible) },
         )
     }
