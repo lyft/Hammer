@@ -90,6 +90,14 @@ class ComposeScreenTest {
     }
 
     @Test
+    fun describe_fieldLabeledByItsDescription_reportsItsTextAsItsValue() {
+        val field = agent.element { it.optString("identifier") == "due_date_field" }
+
+        assertThat(field?.optString("label")).isEqualTo("Due date:")
+        assertThat(field?.optString("value")).isEqualTo("Mar 3")
+    }
+
+    @Test
     fun tapByIdentifierLabelAndRef_countsEachTap() {
         agent.runOk("tap", arguments("identifier" to "count_button"))
         agent.runOk("wait_for", arguments("label" to "Count: 1", "timeout" to 5))

@@ -94,6 +94,10 @@ private fun ComposeScreen() {
             Button(onClick = { status = "Confirmed" }) { Text("Confirm") }
         }
         Text("Status: $status", Modifier.testTag("status"))
+        // A field labeled by its content description, which shows its value as text
+        Row(Modifier.semantics { contentDescription = "Due date:" }.clickable {}.testTag("due_date_field")) {
+            Text("Mar 3")
+        }
         Box(
             Modifier.fillMaxWidth().height(ZOOM_AREA_HEIGHT.dp).border(1.dp, MaterialTheme.colorScheme.outline)
                 .testTag("zoom_area").transformable(zoomState),
