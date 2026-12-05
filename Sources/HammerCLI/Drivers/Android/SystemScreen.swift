@@ -14,6 +14,11 @@ protocol SystemScreen: Sendable {
 
     func tap(_ point: CGPoint, metrics: AndroidScreen.Metrics) async throws
 
+    /// Clicks by accessibility action the element with the identifier and label, or the clickable node at a
+    /// point in dp.
+    func click(identifier: String?, label: String?, point: CGPoint?, metrics: AndroidScreen.Metrics)
+        async throws
+
     func swipe(from start: CGPoint, to end: CGPoint, duration: TimeInterval, metrics: AndroidScreen.Metrics)
         async throws
 
@@ -27,6 +32,15 @@ protocol SystemScreen: Sendable {
 }
 
 extension AndroidScreen: SystemScreen {
+    func click(identifier: String?, label: String?, point: CGPoint?, metrics: AndroidScreen.Metrics)
+        async throws
+    {
+        throw ClientError.failed(.init(
+            error: "click needs the system helper, which isn't running; uiautomator can't click by action",
+            code: .failed,
+            hint: "Run hammer system start --android to see why the helper doesn't start, or use tap"))
+    }
+
     func png(area: CGRect?, scale: Double, metrics: AndroidScreen.Metrics) async throws -> Data {
         let screenshot = try await self.screenshot()
         return try AndroidSystemDriver.png(screenshot, area: area, scale: scale, metrics: metrics)
@@ -57,6 +71,25 @@ struct HelperScreen: SystemScreen {
     func tap(_ point: CGPoint, metrics: AndroidScreen.Metrics) async throws {
         let (x, y) = metrics.pixel(point)
         _ = try await self.client.run("tap", arguments: ["x": .number(Double(x)), "y": .number(Double(y))])
+    }
+
+    func click(identifier: String?, label: String?, point: CGPoint?, metrics: AndroidScreen.Metrics)
+        async throws
+    {
+        var arguments: [String: JSONValue] = [:]
+        if let identifier {
+            arguments["identifier"] = .string(identifier)
+        }
+        if let label {
+            arguments["label"] = .string(label)
+        }
+        if let point {
+            let (x, y) = metrics.pixel(point)
+            arguments["x"] = .number(Double(x))
+            arguments["y"] = .number(Double(y))
+        }
+
+        _ = try await self.client.run("click", arguments: arguments)
     }
 
     func swipe(from start: CGPoint, to end: CGPoint, duration: TimeInterval, metrics: AndroidScreen.Metrics)
