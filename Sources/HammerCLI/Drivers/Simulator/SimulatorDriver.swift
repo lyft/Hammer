@@ -39,8 +39,8 @@ struct SimulatorDriver: Driver {
             try await self.tap(arguments, on: device)
             return Data("{}".utf8)
         default:
-            let root = try await SimulatorAccessibility.snapshot(of: device)
-            return try DescribedElement.encode([root])
+            let applications = try await SimulatorAccessibility.snapshot(of: device)
+            return try DescribedElement.encode(applications)
         }
     }
 
@@ -52,8 +52,8 @@ struct SimulatorDriver: Driver {
 
         let point: CGPoint
         if let query = try arguments.target.query(traitNames: SimulatorCommands.traitNames) {
-            let root = try await SimulatorAccessibility.snapshot(of: device)
-            let element = try query.element(in: root)
+            let applications = try await SimulatorAccessibility.snapshot(of: device)
+            let element = try query.element(in: Self.root(applications))
             point = CGPoint(x: element.frame.midX, y: element.frame.midY)
         } else {
             point = try arguments.target.point() ?? CGPoint(x: device.screenSize.width / 2,
@@ -61,6 +61,12 @@ struct SimulatorDriver: Driver {
         }
 
         try await SimulatorHID(device: device).tap(at: point, count: arguments.count ?? 1)
+    }
+
+    /// The applications under one root, so queries search all of them.
+    static func root(_ applications: [SystemElement]) -> SystemElement {
+        return SystemElement(role: "Screen", identifier: nil, label: nil, value: nil, frame: .zero,
+                             children: applications)
     }
 }
 

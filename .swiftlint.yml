@@ -7,3 +7,5 @@ disabled_rules:
   - file_length
 trailing_comma:
   mandatory_comma: true
+excluded:
+  - .build
