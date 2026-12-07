@@ -1,9 +1,11 @@
 package com.lyft.hammer.agent.ui
 
 import android.graphics.Rect
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.widget.AbsSpinner
 import android.widget.Checkable
 import android.widget.EditText
 import android.widget.ImageView
@@ -52,6 +54,7 @@ internal class ViewElements(private val density: Double) {
             children = children,
             needsSystemRead = needsSystemRead,
             accessibilityClass = if (needsSystemRead) view.accessibilityClassName?.toString() else null,
+            actions = AccessibilityActions.actions(view, null),
         )
     }
 
@@ -65,20 +68,25 @@ internal class ViewElements(private val density: Double) {
         return runCatching { view.resources.getResourceEntryName(view.id) }.getOrNull()
     }
 
-    private fun value(view: View): String? = when (view) {
-        is EditText -> view.text?.toString()
-        is Checkable -> if (view.isChecked) "1" else "0"
-        else -> null
-    }
+    private fun value(view: View): String? = viewValue(
+        editableText = (view as? EditText)?.text?.toString(),
+        stateDescription = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.stateDescription?.toString() else null,
+        selectedItem = ((view as? AbsSpinner)?.selectedView as? TextView)?.text?.toString(),
+        checked = toggle(view)?.isChecked,
+    )
+
+    // A spinner shows its selected item as a child, often a CheckedTextView that is never checked. That
+    // item is the spinner's value, not a toggle of its own
+    private fun toggle(view: View): Checkable? = (view as? Checkable)?.takeUnless { view.parent is AbsSpinner }
 
     private fun traits(view: View): Set<String> = buildSet {
         when {
-            view is Checkable -> add(Traits.TOGGLE_BUTTON)
+            toggle(view) != null -> add(Traits.TOGGLE_BUTTON)
             view.isClickable -> add(Traits.BUTTON)
             view is ImageView && view.contentDescription != null -> add(Traits.IMAGE)
             view is TextView && view !is EditText && !view.text.isNullOrEmpty() -> add(Traits.STATIC_TEXT)
         }
-        if (view.isSelected || (view as? Checkable)?.isChecked == true) add(Traits.SELECTED)
+        if (view.isSelected || toggle(view)?.isChecked == true) add(Traits.SELECTED)
         if (!view.isEnabled) add(Traits.NOT_ENABLED)
         if (view.isAccessibilityHeading) add(Traits.HEADER)
     }
@@ -100,3 +108,14 @@ internal class ViewElements(private val density: Double) {
 
 internal fun Rect.toFrame(density: Double) =
     Frame(left / density, top / density, width() / density, height() / density)
+
+/**
+ * A view's value: typed text, a toggle's "1" or "0", the state description, then a spinner's selected item.
+ * The toggle comes before the state description because Android describes switches and checkboxes with
+ * text such as "ON", and their value stays "1" or "0", as on iOS.
+ */
+internal fun viewValue(editableText: String?, stateDescription: String?, selectedItem: String?, checked: Boolean?): String? =
+    editableText
+        ?: checked?.let { if (it) "1" else "0" }
+        ?: stateDescription?.takeIf { it.isNotBlank() }
+        ?: selectedItem?.takeIf { it.isNotBlank() }

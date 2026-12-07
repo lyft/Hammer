@@ -55,4 +55,30 @@ class ViewsOnlyTest {
 
         agent.runOk("wait_for", arguments("label" to "Hello, Ada", "timeout" to 5))
     }
+
+    @Test
+    fun describe_viewWithAnAction_listsItsLabel() {
+        greet("Ada")
+
+        val greeting = agent.element { it.optString("identifier") == "greeting" }
+
+        val action = greeting!!.getJSONArray("actions").getJSONObject(0)
+
+        assertThat(action.getString("kind") to action.getString("label")).isEqualTo("custom" to "Clear")
+    }
+
+    @Test
+    fun performAction_viewAction_runsIt() {
+        greet("Ada")
+
+        agent.runOk("perform_action", arguments("identifier" to "greeting", "action" to "Clear"))
+
+        agent.runOk("wait_for", arguments("label" to "Hello, Ada", "condition" to "gone", "timeout" to 5))
+    }
+
+    private fun greet(name: String) {
+        agent.runOk("type_text", arguments("identifier" to "name_field", "text" to name))
+        agent.runOk("tap", arguments("label" to "Greet"))
+        agent.runOk("wait_for", arguments("label" to "Hello, $name", "timeout" to 5))
+    }
 }

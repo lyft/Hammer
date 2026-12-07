@@ -1,5 +1,6 @@
 package com.lyft.hammer.agent.ui
 
+import android.view.View
 import com.lyft.hammer.agent.AgentError
 import com.lyft.hammer.agent.AgentErrorCode
 import com.lyft.hammer.agent.CommandDescriptor
@@ -26,6 +27,23 @@ internal class BuiltinAgentCommands(private val screen: AgentScreen) {
             val target = Target.parse(arguments)
             val snapshot = screen.snapshot()
             screen.injector.tap(TargetResolver.touchPoint(target, snapshot), snapshot.density, count)
+            emptyJsonObject
+        },
+        BuiltinCommands.performAction to { arguments ->
+            val target = Target.parse(arguments)
+            val label = arguments.string("action")
+            val kind = arguments["kind"]?.stringValue
+            val ran = screen.withSnapshot { snapshot ->
+                val element = TargetResolver.actionTarget(target, snapshot)
+                AccessibilityActions.perform(element.owner as View, element.nodeId, TargetResolver.action(element, label, kind))
+            }
+            if (!ran) {
+                throw AgentError(
+                    "The app didn't run the action \"$label\"",
+                    AgentErrorCode.FAILED,
+                    hint = "Call describe and read the element's actions again",
+                )
+            }
             emptyJsonObject
         },
         BuiltinCommands.longPress to { arguments ->

@@ -50,11 +50,13 @@ internal class ComposeElements(private val density: Double) {
             type = type(config, editable != null),
             identifier = config.getOrNull(SemanticsProperties.TestTag),
             label = label(config),
-            value = editable?.text ?: config.getOrNull(SemanticsProperties.StateDescription) ?: toggleValue(config),
+            value = editable?.text ?: config.getOrNull(SemanticsProperties.StateDescription) ?: toggleValue(config)
+                ?: describedText(config),
             traits = traits(config, editable != null),
             frame = (if (visible) visibleBounds else bounds).toFrame(density),
             visible = visible,
             consumesTouches = consumesTouches(config),
+            actions = AccessibilityActions.actions(root, node.id),
             children = node.children.map { element(it, root, windowOrigin, if (visible) visibleBounds else Rect(), visible) },
         )
     }
@@ -65,10 +67,23 @@ internal class ComposeElements(private val density: Double) {
      * that accessibility services read instead.
      */
     private fun label(config: SemanticsConfiguration): String? {
-        val descriptions = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().filter { it.isNotBlank() }
+        val descriptions = descriptions(config)
         if (descriptions.isNotEmpty()) return descriptions.joinToString(", ")
-        return config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
+        return text(config)
     }
+
+    /**
+     * The text a node shows when its content description is its label, which accessibility services read
+     * after the label: a field labeled "Due date:" that shows "Mar 3".
+     */
+    private fun describedText(config: SemanticsConfiguration): String? =
+        if (descriptions(config).isEmpty()) null else text(config)?.takeIf(String::isNotBlank)
+
+    private fun descriptions(config: SemanticsConfiguration): List<String> =
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().filter { it.isNotBlank() }
+
+    private fun text(config: SemanticsConfiguration): String? =
+        config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
 
     private fun type(config: SemanticsConfiguration, editable: Boolean): String {
         val role = config.getOrNull(SemanticsProperties.Role)

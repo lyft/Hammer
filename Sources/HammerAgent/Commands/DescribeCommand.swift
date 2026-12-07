@@ -25,6 +25,7 @@ struct DescribeCommand: AgentCommand {
         let traits: [String]?
         let frame: Frame
         let hittable: Bool
+        let actions: [AccessibilityAction]?
         /// Why a web view's page couldn't be read, such as when it doesn't answer, so a page that couldn't
         /// be read doesn't look empty.
         var pageError: String?
@@ -73,6 +74,7 @@ struct DescribeCommand: AgentCommand {
             return children
         }
 
+        let actions = AccessibilityAction.actions(of: snapshot.element.object)
         var pageError: String?
         if case .failure(let error) = pageElements {
             pageError = error.description
@@ -83,7 +85,8 @@ struct DescribeCommand: AgentCommand {
                         identifier: snapshot.identifier.nonEmpty,
                         label: snapshot.label.nonEmpty, value: snapshot.value.nonEmpty,
                         traits: traits.isEmpty ? nil : traits, frame: Node.Frame(snapshot.frame),
-                        hittable: snapshot.isHittable, pageError: pageError,
+                        hittable: snapshot.isHittable, actions: actions.isEmpty ? nil : actions,
+                        pageError: pageError,
                         children: children.isEmpty ? nil : children)
         return [node]
     }
@@ -92,7 +95,8 @@ struct DescribeCommand: AgentCommand {
         let traits = element.traits.names
         return Node(ref: ref, type: element.type, identifier: element.identifier,
                     label: element.label, value: element.value, traits: traits.isEmpty ? nil : traits,
-                    frame: Node.Frame(element.frame), hittable: element.isHittable, children: nil)
+                    frame: Node.Frame(element.frame), hittable: element.isHittable, actions: nil,
+                    children: nil)
     }
 }
 

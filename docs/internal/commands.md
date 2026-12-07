@@ -13,6 +13,7 @@ Android agents run most of these commands too, with the rules in [On Android](#o
 | [`inspect`](#inspect) | Screen | UIKit |
 | [`screenshot`](#screenshot) | Screen | Core |
 | [`tap`](#tap) | Gesture | Core |
+| [`perform_action`](#perform_action) | Accessibility action | Core |
 | [`long_press`](#long_press) | Gesture | Core |
 | [`swipe`](#swipe) | Gesture | Core |
 | [`edge_swipe`](#edge_swipe) | Gesture | Core |
@@ -111,7 +112,8 @@ The output is an array of root nodes:
 ]
 ```
 
-- **Fields:** `ref`, `type`, `frame` and `hittable` are always present. `identifier`, `label` and `value` are left out when empty, `traits` when there are none and `children` when there are none.
+- **Fields:** `ref`, `type`, `frame` and `hittable` are always present. `identifier`, `label` and `value` are left out when empty, `traits`, `actions` and `children` when there are none.
+- **Actions:** `actions` lists the accessibility actions a screen reader offers on the element by name, as objects with a `kind` and a `label`, such as `{"kind": "custom", "label": "Dismiss"}`. `custom` is an action the element adds, such as a `UIAccessibilityCustomAction`. `activate` is the element's own action, listed only when the platform gives it a label, which iOS doesn't. Other kinds may be added, so clients should skip kinds they don't know. [`perform_action`](#perform_action) runs one.
 - **Contents:** the views and accessibility elements of the window, including elements that aren't views such as SwiftUI's, back to front.
 - **Web pages:** a `WKWebView` keeps its node and lists its page's visible elements, with `w` refs, after its subviews. Their `type` is the HTML tag, or `text` for a run of text. When the page can't be read, such as when it doesn't answer within 5 seconds, the node has a `pageError` string instead of the page's elements. Web views are read at the same time.
 - **Filtering:** elements that aren't visible are left out. Without `all`, so are elements with no identifier, label, value or traits. Either way, a node left out is replaced by its children, so the tree only keeps the nodes that matter.
@@ -207,6 +209,21 @@ Gestures act on a target, or on the center of the window without one. They fail 
 | --- | --- | --- | --- |
 | target | | center | What to tap. |
 | `count` | integer | `1` | Number of taps, `2` for a double tap. Below 1 fails with `invalid_arguments`. |
+
+### perform_action
+
+Runs one of an element's `actions` from `describe`, the way a screen reader runs it, instead of touching the element.
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| target | | required | The element, by ref or query. A point or a web page's element fails with `invalid_arguments`. |
+| `action` | string | required | The action's `label`. |
+| `kind` | `activate`, `custom` | any | The action's `kind`, when two actions have the label. |
+
+- **Like a tap:** it fails with `not_found`, `ambiguous_target`, `not_visible` or `not_hittable` when the element couldn't be tapped, so an element behind a dialog or a sheet can't run its actions either. It also fails with `failed` when the element has the `notEnabled` trait.
+- **Lookup:** the action is read from the element when it runs, not from the last `describe`. No action with the label and kind fails with `invalid_arguments`, with the element's actions in the hint. Two fail with `ambiguous_target`.
+- **Result:** fails with `failed` when the app's action reports it didn't run, such as a handler that returns false.
+- **When:** `tap` tests what a touch does, so clients should prefer it and use this only for an action with no touch target, such as a card's button that only a screen reader reaches, or when a tap didn't do it.
 
 ### long_press
 
@@ -401,6 +418,8 @@ An Android agent runs the commands in `BuiltinCommands.all(for: .android)`: ever
   - A View's `identifier` is the entry name of its resource id, such as `submit` for `com.example:id/submit`. A Compose node's is its `testTag`.
   - `label` is the content description, else the text. `value` is a text field's text, or `1` or `0` for a checkable element such as a switch.
   - `traits` use Hammer's trait names, from the platform's accessibility roles: `toggleButton` for a switch or checkbox, `button` for a clickable element with no more specific role, `header` for a heading, `selected` when selected or checked, `notEnabled` when disabled.
+  - `actions` are a View's or Compose node's accessibility actions with a label, which TalkBack offers by name, in the order of its accessibility node: a labelled click as `activate`, such as `Confirm` for a card whose button only accessibility services reach, and the actions the app adds as `custom`, such as `Dismiss`. Actions without a label, such as a plain click or scroll, and the platform's other actions aren't listed.
+- **Accessibility actions:** `perform_action` reads the screen, checks the element and runs the action through the element's accessibility node in one pass on the main thread: `View.performAccessibilityAction`, or the Compose root's `AccessibilityNodeProvider`, the path accessibility services use.
 - **Windows:** commands see every window of the app on screen, such as an activity and its dialogs, listed back to front. A finishing activity's windows are left out. While the app has no window on screen, commands fail with `not_ready`, and `wait_for` keeps waiting, counting every element as gone.
 - **Keys:** `press_key` also takes `deviceBack`, which goes back in the frontmost window as the device's back button does, running the app's own back handling. At the app's root, that can leave the app. `home` is the keyboard's Home key, as on iOS, since the device's home button is outside the app.
 - **Edge swipes:** `edge_swipe` only reaches the app's own views. The system's back and home gestures are outside the app.

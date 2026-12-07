@@ -25,7 +25,7 @@
         }
       }
     ],
-    "summary" : "Returns the tree of visible Views and Jetpack Compose semantics nodes in the app's windows, with their identifier, label, value, traits, frame in screen dp and whether touches reach them. Each has a ref, such as e12, that other commands take to target it. Containers without accessibility information are left out unless `all` is set."
+    "summary" : "Returns the tree of visible Views and Jetpack Compose semantics nodes in the app's windows, with their identifier, label, value, traits, accessibility actions, frame in screen dp and whether touches reach them. Each has a ref, such as e12, that other commands take to target it. Containers without accessibility information are left out unless `all` is set."
   },
   {
     "examples" : [
@@ -127,6 +127,81 @@
       }
     ],
     "summary" : "Taps an element or a point. Elements match every identifier, label, value and traits given."
+  },
+  {
+    "examples" : [
+      {
+        "arguments" : {
+          "action" : "Dismiss",
+          "ref" : "e7"
+        },
+        "summary" : "Run a card's Dismiss action"
+      }
+    ],
+    "name" : "perform_action",
+    "parameters" : [
+      {
+        "isRequired" : false,
+        "name" : "ref",
+        "summary" : "The ref of the element from describe.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "identifier",
+        "summary" : "The resource id name of the element's View, or its Compose test tag.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "label",
+        "summary" : "The content description of the element, or its text.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "value",
+        "summary" : "The text of a text field, or the state of the element.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "traits",
+        "summary" : "Traits the element must have, such as button, header or selected.",
+        "type" : {
+          "type" : "stringList"
+        }
+      },
+      {
+        "isRequired" : true,
+        "name" : "action",
+        "summary" : "The label of the action, from the element's actions in describe.",
+        "type" : {
+          "type" : "string"
+        }
+      },
+      {
+        "isRequired" : false,
+        "name" : "kind",
+        "summary" : "The kind of the action, when two have the label: activate for the element's own action, custom for one it adds.",
+        "type" : {
+          "type" : "choice",
+          "values" : [
+            "activate",
+            "custom"
+          ]
+        }
+      }
+    ],
+    "summary" : "Runs one of an element's accessibility actions from describe, the way a screen reader runs it, such as a card's button that only a screen reader reaches. Prefer tap, which tests what a touch does: use this only when the action has no touch target or a tap didn't work. It fails like tap when the element isn't visible or hittable, and when it isn't enabled."
   },
   {
     "examples" : [
