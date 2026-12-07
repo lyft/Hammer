@@ -120,4 +120,20 @@ struct ScreenElementsTests {
         #expect(json == #"[{"frame":{"height":4,"width":3,"x":1,"y":2.1},"label":"OK","traits":["button"],"#
             + #""type":"Button"}]"#)
     }
+
+    @Test
+    func describeKeepsAnApplicationsWindows() throws {
+        let key = FakeElement(type: "Button", label: "q", traits: ["button"])
+        let application = FakeElement(type: "Application", label: "Safari", children: [
+            FakeElement(type: "Group", children: [FakeElement(type: "Group", children: [key])]),
+            FakeElement(type: "Group"),
+        ])
+        let node = DescribedElement.node(keepingWindowsOf: application)
+        let json = try #require(String(data: try DescribedElement.encode([node]), encoding: .utf8))
+
+        let frame = #""frame":{"height":10,"width":10,"x":0,"y":0}"#
+        #expect(json == #"[{"children":[{"children":[{"# + frame + #","label":"q","traits":["button"],"#
+            + #""type":"Button"}],"# + frame + #","type":"Group"},{"# + frame + #","type":"Group"}],"#
+            + frame + #","label":"Safari","type":"Application"}]"#)
+    }
 }
