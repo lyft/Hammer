@@ -62,6 +62,8 @@ struct SystemElement {
     /// The frame in screen points.
     let frame: CGRect
     let children: [SystemElement]
+    /// The process identifier, which only an application element has.
+    var pid: Int32?
 }
 
 /// Reads the frontmost accessibility tree of the simulator, which includes SpringBoard's alerts, and the
@@ -143,7 +145,8 @@ enum SimulatorAccessibility {
                                            code: .failed, hint: "Check the simulator has finished booting"))
         }
 
-        let frontmost = self.element(root, token: token)
+        var frontmost = self.element(root, token: token)
+        frontmost.pid = application.pid
         let focused = self.firstElementForFocus(of: application, through: bridge)?.pid
         let pids = self.overlayPids(frontmost: application.pid, focused: focused,
                                     frontmostIsEmpty: frontmost.children.isEmpty, screenSize: screenSize) {
@@ -155,7 +158,11 @@ enum SimulatorAccessibility {
             }
 
             other.bridgeDelegateToken = token
-            return translator.macPlatformElement(from: other).map { self.element($0, token: token) }
+            return translator.macPlatformElement(from: other).map {
+                var element = self.element($0, token: token)
+                element.pid = pid
+                return element
+            }
         }
 
         return [frontmost] + others

@@ -14,6 +14,7 @@ private struct FakeElement: ScreenElement {
     var traits: [String] = []
     var frame = CGRect(x: 0, y: 0, width: 10, height: 10)
     var children: [FakeElement] = []
+    var pid: Int32?
 }
 
 private func target(_ json: String) throws -> ScreenTarget {
@@ -127,13 +128,13 @@ struct ScreenElementsTests {
         let application = FakeElement(type: "Application", label: "Safari", children: [
             FakeElement(type: "Group", children: [FakeElement(type: "Group", children: [key])]),
             FakeElement(type: "Group"),
-        ])
+        ], pid: 1234)
         let node = DescribedElement.node(keepingWindowsOf: application)
         let json = try #require(String(data: try DescribedElement.encode([node]), encoding: .utf8))
 
         let frame = #""frame":{"height":10,"width":10,"x":0,"y":0}"#
         #expect(json == #"[{"children":[{"children":[{"# + frame + #","label":"q","traits":["button"],"#
             + #""type":"Button"}],"# + frame + #","type":"Group"},{"# + frame + #","type":"Group"}],"#
-            + frame + #","label":"Safari","type":"Application"}]"#)
+            + frame + #","label":"Safari","pid":1234,"type":"Application"}]"#)
     }
 }

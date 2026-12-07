@@ -24,6 +24,9 @@ protocol ScreenElement {
 
     /// The ways the element scrolls, `forward` and `backward`.
     var scrollDirections: [String] { get }
+
+    /// The process identifier, for an application element on the simulator.
+    var pid: Int32? { get }
 }
 
 extension ScreenElement {
@@ -33,6 +36,10 @@ extension ScreenElement {
 
     var scrollDirections: [String] {
         return []
+    }
+
+    var pid: Int32? {
+        return nil
     }
 
     var flattened: [Self] {
@@ -160,6 +167,7 @@ struct DescribedElement: Encodable {
     let secure: Bool?
     let scroll: [String]?
     let frame: Frame
+    let pid: Int32?
     let children: [DescribedElement]?
 
     /// Converts an element to nodes, replacing the ones without accessibility information by their children.
@@ -181,11 +189,11 @@ struct DescribedElement: Encodable {
             Self.node(for: window, children: window.children.flatMap { Self.nodes(for: $0) })
         }
 
-        return Self.node(for: application, children: windows)
+        return Self.node(for: application, children: windows, pid: application.pid)
     }
 
-    private static func node<Element: ScreenElement>(for element: Element, children: [DescribedElement])
-        -> DescribedElement
+    private static func node<Element: ScreenElement>(
+        for element: Element, children: [DescribedElement], pid: Int32? = nil) -> DescribedElement
     {
         let frame = element.frame
         return DescribedElement(
@@ -195,7 +203,7 @@ struct DescribedElement: Encodable {
             scroll: element.scrollDirections.isEmpty ? nil : element.scrollDirections,
             frame: Frame(x: frame.minX.rounded, y: frame.minY.rounded, width: frame.width.rounded,
                          height: frame.height.rounded),
-            children: children.isEmpty ? nil : children)
+            pid: pid, children: children.isEmpty ? nil : children)
     }
 
     /// The describe output for the screen's root elements.
