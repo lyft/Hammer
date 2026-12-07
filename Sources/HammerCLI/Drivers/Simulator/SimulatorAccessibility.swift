@@ -15,10 +15,31 @@ import Foundation
 
     @objc(macPlatformElementFromTranslation:)
     func macPlatformElement(from translation: AXPTranslationObject) -> AXPMacPlatformElement?
+
+    @objc(objectAtPoint:displayId:bridgeDelegateToken:)
+    func object(at point: CGPoint, displayID: UInt32, bridgeDelegateToken: String) -> AXPTranslationObject?
+
+    @objc(translationApplicationObjectForPid:)
+    func translationApplicationObject(pid: Int32) -> AXPTranslationObject?
 }
 
 @objc private protocol AXPTranslationObject {
     var bridgeDelegateToken: String? { get set }
+    var pid: Int32 { get }
+}
+
+@objc private protocol AXPTranslatorRequestClass {
+    @objc(requestWithTranslation:)
+    func request(with translation: AXPTranslationObject) -> AXPTranslatorRequest
+}
+
+@objc private protocol AXPTranslatorRequest {
+    var requestType: Int { get set }
+    var attributeType: Int { get set }
+}
+
+@objc private protocol AXPTranslatorResponse {
+    var resultData: AnyObject? { get }
 }
 
 @objc private protocol AXPMacPlatformElement {
@@ -42,19 +63,45 @@ struct SystemElement {
     let children: [SystemElement]
 }
 
-/// Reads the frontmost accessibility tree of the simulator, which includes SpringBoard's alerts.
+/// Reads the frontmost accessibility tree of the simulator, which includes SpringBoard's alerts, and the
+/// trees of other apps drawn over it, such as the view service that shows the Save Password sheet.
 enum SimulatorAccessibility {
     /// The apps that host simulators: Simulator.app, and Device Hub, which replaces it from Xcode 27.
     private static let simulatorHosts = ["com.apple.iphonesimulator", "com.apple.dt.Devices"]
 
-    /// Takes a snapshot of the frontmost application's elements.
+    /// The columns and rows of points hit tested to find apps drawn over the frontmost one. Hit tests only
+    /// find elements, not the empty space between them, so the rows are closer than a button is tall.
+    private static let hitTestColumns = 7
+    private static let hitTestRows = 22
+
+    /// Hit tests stop starting after this long, so a device that stops answering doesn't hold up every point.
+    private static let hitTestDuration: TimeInterval = 2
+
+    /// The type of `AXPTranslatorRequest` that reads an attribute.
+    private static let attributeRequestType = 2
+
+    /// The attribute of the element VoiceOver focuses first, which can be in a view service drawn over the
+    /// app. It's looked up by name since its number is the framework's own.
+    private static let firstElementForFocusAttribute: Int? = {
+        typealias AttributeToString = @convention(c) (Int) -> Unmanaged<AnyObject>?
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXPAttributeToString") else {
+            return nil
+        }
+
+        let attributeToString = unsafeBitCast(symbol, to: AttributeToString.self)
+        return (0..<512).first {
+            attributeToString($0)?.takeUnretainedValue() as? String == "AXPAttributeFirstElementForFocus"
+        }
+    }()
+
+    /// Takes a snapshot of the elements of the frontmost application and of the apps on screen over it.
     ///
     /// - parameter device: The booted device.
     ///
     /// - throws: A `ClientError` if the tree could not be read.
     ///
-    /// - returns: The root element.
-    static func snapshot(of device: SimDevice) async throws -> SystemElement {
+    /// - returns: The application elements, the frontmost first.
+    static func snapshot(of device: SimDevice) async throws -> [SystemElement] {
         // The translator gets no elements unless a simulator host is running, even for a booted device
         guard self.simulatorHosts.contains(where: {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
@@ -68,17 +115,22 @@ enum SimulatorAccessibility {
         try CoreSimulator.load("/System/Library/PrivateFrameworks/AccessibilityPlatformTranslation.framework/"
                                + "AccessibilityPlatformTranslation")
         let bridge = AccessibilityBridge(device: device)
+        let screenSize = device.screenSize
 
         // The translator calls the bridge synchronously and the bridge waits for the device, so it runs
         // off the cooperative thread pool
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue(label: "com.lyft.hammer.simulator-accessibility").async {
-                continuation.resume(with: Result { try self.frontmostElement(through: bridge) })
+                continuation.resume(with: Result {
+                    try self.applicationElements(through: bridge, screenSize: screenSize)
+                })
             }
         }
     }
 
-    private static func frontmostElement(through bridge: AccessibilityBridge) throws -> SystemElement {
+    private static func applicationElements(through bridge: AccessibilityBridge, screenSize: CGSize) throws
+        -> [SystemElement]
+    {
         let translatorClass = try CoreSimulator.objcClass("AXPTranslator")
         let translator = unsafeBitCast(translatorClass, to: AXPTranslatorClass.self).sharedInstance()
         let token = UUID().uuidString
@@ -90,7 +142,91 @@ enum SimulatorAccessibility {
                                            code: .failed, hint: "Check the simulator has finished booting"))
         }
 
-        return self.element(root, token: token)
+        let frontmost = self.element(root, token: token)
+        let focused = self.firstElementForFocus(of: application, through: bridge)?.pid
+        let pids = self.overlayPids(frontmost: application.pid, focused: focused,
+                                    frontmostIsEmpty: frontmost.children.isEmpty, screenSize: screenSize) {
+            translator.object(at: $0, displayID: 0, bridgeDelegateToken: token)?.pid
+        }
+        let others = pids.compactMap { pid -> SystemElement? in
+            guard let other = translator.translationApplicationObject(pid: pid) else {
+                return nil
+            }
+
+            other.bridgeDelegateToken = token
+            return translator.macPlatformElement(from: other).map { self.element($0, token: token) }
+        }
+
+        return [frontmost] + others
+    }
+
+    /// Finds the apps drawn over the frontmost one, such as the view service that shows the Save Password
+    /// sheet, which the frontmost app hides its elements under.
+    ///
+    /// - parameter frontmost: The frontmost app's pid.
+    /// - parameter focused: The pid of the element VoiceOver focuses first.
+    /// - parameter frontmostIsEmpty: Whether the frontmost app shows no elements.
+    /// - parameter screenSize: The screen's size in points.
+    /// - parameter hitTest: The pid of the element at a point.
+    ///
+    /// - returns: The pids of the other apps, in the order they were found.
+    static func overlayPids(frontmost: Int32, focused: Int32?, frontmostIsEmpty: Bool,
+                            screenSize: CGSize, hitTest: (CGPoint) -> Int32?) -> [Int32]
+    {
+        if let focused, focused != frontmost {
+            return [focused]
+        }
+
+        guard frontmostIsEmpty else {
+            return []
+        }
+
+        // VoiceOver's first element can stay in the frontmost app, as under the photo picker, so an app with
+        // no elements is hit tested to find what covers it
+        var pids: [Int32] = []
+        let deadline = Date() + self.hitTestDuration
+        for point in self.hitTestPoints(in: screenSize) where Date() < deadline {
+            if let pid = hitTest(point), pid != frontmost, !pids.contains(pid) {
+                pids.append(pid)
+            }
+        }
+
+        return pids
+    }
+
+    /// The element VoiceOver focuses first in an application, which can be in another app.
+    private static func firstElementForFocus(of application: AXPTranslationObject,
+                                             through bridge: AccessibilityBridge) -> AXPTranslationObject?
+    {
+        guard let attribute = self.firstElementForFocusAttribute,
+              let requestClass = try? CoreSimulator.objcClass("AXPTranslatorRequest"),
+              let translationClass = NSClassFromString("AXPTranslationObject")
+        else {
+            return nil
+        }
+
+        let requestFactory = unsafeBitCast(requestClass, to: AXPTranslatorRequestClass.self)
+        let request = requestFactory.request(with: application)
+        request.requestType = self.attributeRequestType
+        request.attributeType = attribute
+        guard let response = bridge.send(request),
+              let result = unsafeBitCast(response, to: AXPTranslatorResponse.self).resultData,
+              result.isKind(of: translationClass)
+        else {
+            return nil
+        }
+
+        return unsafeBitCast(result, to: AXPTranslationObject.self)
+    }
+
+    /// The centers of the cells of the hit test grid, from the top left.
+    static func hitTestPoints(in screenSize: CGSize) -> [CGPoint] {
+        return (0..<self.hitTestRows).flatMap { row in
+            (0..<self.hitTestColumns).map { column in
+                CGPoint(x: screenSize.width * (CGFloat(column) + 0.5) / CGFloat(self.hitTestColumns),
+                        y: screenSize.height * (CGFloat(row) + 0.5) / CGFloat(self.hitTestRows))
+            }
+        }
     }
 
     private static func element(_ element: AXPMacPlatformElement, token: String) -> SystemElement {
@@ -117,19 +253,28 @@ private final class AccessibilityBridge: NSObject, @unchecked Sendable {
 
     @objc(accessibilityTranslationDelegateBridgeCallbackWithToken:)
     func callback(token: String) -> Any {
-        let callback: @convention(block) (AnyObject) -> AnyObject? = { [device, queue] request in
-            let response = ResponseBox()
-            let done = DispatchSemaphore(value: 0)
-            device.sendAccessibilityRequest(request, completionQueue: queue) { result in
-                response.value = result
-                done.signal()
-            }
-
-            _ = done.wait(timeout: .now() + 5)
-            return response.value ?? Self.emptyResponse
+        let callback: @convention(block) (AnyObject) -> AnyObject? = { request in
+            return self.send(request) ?? Self.emptyResponse
         }
 
         return callback
+    }
+
+    /// Sends a request to the device and waits for its response.
+    ///
+    /// - parameter request: An `AXPTranslatorRequest`.
+    ///
+    /// - returns: The `AXPTranslatorResponse`, or nil if the device does not answer in time.
+    func send(_ request: AnyObject) -> AnyObject? {
+        let response = ResponseBox()
+        let done = DispatchSemaphore(value: 0)
+        self.device.sendAccessibilityRequest(request, completionQueue: self.queue) { result in
+            response.value = result
+            done.signal()
+        }
+
+        _ = done.wait(timeout: .now() + 5)
+        return response.value
     }
 
     /// What the translator expects when the device does not answer.
