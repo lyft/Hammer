@@ -36,6 +36,7 @@ import Foundation
 @objc private protocol AXPTranslatorRequest {
     var requestType: Int { get set }
     var attributeType: Int { get set }
+    var clientType: Int { get set }
 }
 
 @objc private protocol AXPTranslatorResponse {
@@ -61,6 +62,8 @@ struct SystemElement {
     /// The frame in screen points.
     let frame: CGRect
     let children: [SystemElement]
+    /// The process identifier, which only an application element has.
+    var pid: Int32?
 }
 
 /// Reads the frontmost accessibility tree of the simulator, which includes SpringBoard's alerts, and the
@@ -142,7 +145,8 @@ enum SimulatorAccessibility {
                                            code: .failed, hint: "Check the simulator has finished booting"))
         }
 
-        let frontmost = self.element(root, token: token)
+        var frontmost = self.element(root, token: token)
+        frontmost.pid = application.pid
         let focused = self.firstElementForFocus(of: application, through: bridge)?.pid
         let pids = self.overlayPids(frontmost: application.pid, focused: focused,
                                     frontmostIsEmpty: frontmost.children.isEmpty, screenSize: screenSize) {
@@ -154,7 +158,11 @@ enum SimulatorAccessibility {
             }
 
             other.bridgeDelegateToken = token
-            return translator.macPlatformElement(from: other).map { self.element($0, token: token) }
+            return translator.macPlatformElement(from: other).map {
+                var element = self.element($0, token: token)
+                element.pid = pid
+                return element
+            }
         }
 
         return [frontmost] + others
@@ -247,6 +255,10 @@ private final class AccessibilityBridge: NSObject, @unchecked Sendable {
     private let device: SimDevice
     private let queue = DispatchQueue(label: "com.lyft.hammer.simulator-accessibility-requests")
 
+    /// The client type of UI automation, which idb also sends: the device then answers with the app's whole
+    /// hierarchy, its windows and containers included, rather than the flat list it gives VoiceOver.
+    private static let automationClientType = 2
+
     init(device: SimDevice) {
         self.device = device
     }
@@ -268,6 +280,10 @@ private final class AccessibilityBridge: NSObject, @unchecked Sendable {
     func send(_ request: AnyObject) -> AnyObject? {
         let response = ResponseBox()
         let done = DispatchSemaphore(value: 0)
+        if request.responds(to: NSSelectorFromString("setClientType:")) {
+            unsafeBitCast(request, to: AXPTranslatorRequest.self).clientType = Self.automationClientType
+        }
+
         self.device.sendAccessibilityRequest(request, completionQueue: self.queue) { result in
             response.value = result
             done.signal()

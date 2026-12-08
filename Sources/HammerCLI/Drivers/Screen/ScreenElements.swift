@@ -24,6 +24,9 @@ protocol ScreenElement {
 
     /// The ways the element scrolls, `forward` and `backward`.
     var scrollDirections: [String] { get }
+
+    /// The process identifier, for an application element on the simulator.
+    var pid: Int32? { get }
 }
 
 extension ScreenElement {
@@ -33,6 +36,10 @@ extension ScreenElement {
 
     var scrollDirections: [String] {
         return []
+    }
+
+    var pid: Int32? {
+        return nil
     }
 
     var flattened: [Self] {
@@ -160,35 +167,55 @@ struct DescribedElement: Encodable {
     let secure: Bool?
     let scroll: [String]?
     let frame: Frame
+    let pid: Int32?
     let children: [DescribedElement]?
 
     /// Converts an element to nodes, replacing the ones without accessibility information by their children.
     static func nodes<Element: ScreenElement>(for element: Element) -> [DescribedElement] {
         let children = element.children.flatMap { Self.nodes(for: $0) }
-        let traits = element.traits
         guard element.identifier.nonEmpty != nil || element.label.nonEmpty != nil
-            || element.value.nonEmpty != nil || !traits.isEmpty || !element.scrollDirections.isEmpty
+            || element.value.nonEmpty != nil || !element.traits.isEmpty || !element.scrollDirections.isEmpty
         else {
             return children
         }
 
+        return [Self.node(for: element, children: children)]
+    }
+
+    /// Converts an application to a node that keeps its windows, which have no accessibility information,
+    /// so their elements stay grouped by window, such as the keyboard's keys.
+    static func node<Element: ScreenElement>(keepingWindowsOf application: Element) -> DescribedElement {
+        let windows = application.children.map { window in
+            Self.node(for: window, children: window.children.flatMap { Self.nodes(for: $0) })
+        }
+
+        return Self.node(for: application, children: windows, pid: application.pid)
+    }
+
+    private static func node<Element: ScreenElement>(
+        for element: Element, children: [DescribedElement], pid: Int32? = nil) -> DescribedElement
+    {
         let frame = element.frame
-        let node = DescribedElement(
+        return DescribedElement(
             type: element.type, identifier: element.identifier.nonEmpty, label: element.label.nonEmpty,
-            value: element.value.nonEmpty, traits: traits.isEmpty ? nil : traits,
+            value: element.value.nonEmpty, traits: element.traits.isEmpty ? nil : element.traits,
             secure: element.isSecure ? true : nil,
             scroll: element.scrollDirections.isEmpty ? nil : element.scrollDirections,
             frame: Frame(x: frame.minX.rounded, y: frame.minY.rounded, width: frame.width.rounded,
                          height: frame.height.rounded),
-            children: children.isEmpty ? nil : children)
-        return [node]
+            pid: pid, children: children.isEmpty ? nil : children)
     }
 
     /// The describe output for the screen's root elements.
     static func encode<Element: ScreenElement>(_ roots: [Element]) throws -> Data {
+        return try self.encode(roots.flatMap { Self.nodes(for: $0) })
+    }
+
+    /// The describe output for nodes.
+    static func encode(_ nodes: [DescribedElement]) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        return try encoder.encode(roots.flatMap { Self.nodes(for: $0) })
+        return try encoder.encode(nodes)
     }
 }
 

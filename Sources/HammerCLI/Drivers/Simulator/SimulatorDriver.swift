@@ -40,7 +40,7 @@ struct SimulatorDriver: Driver {
             return Data("{}".utf8)
         default:
             let applications = try await SimulatorAccessibility.snapshot(of: device)
-            return try DescribedElement.encode(applications)
+            return try DescribedElement.encode(applications.map(DescribedElement.node(keepingWindowsOf:)))
         }
     }
 

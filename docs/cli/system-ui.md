@@ -9,7 +9,7 @@ hammer describe --system
 hammer tap --system --label Allow --traits button
 ```
 
-`describe --system` lists the accessibility elements on screen. In the simulator, a view service drawn over the app, such as the Save Password sheet, a share sheet or the photo picker, is listed as a separate application after the frontmost one. When the frontmost app shows no elements, the status bar can be listed too:
+`describe --system` lists the accessibility elements on screen. In the simulator, they are grouped by application, then by window, so the keyboard is a window of its own. A view service drawn over the app, such as the Save Password sheet, a share sheet or the photo picker, is listed as a separate application after the frontmost one. Each application has its `pid`. When the frontmost app shows no elements, the status bar can be listed too:
 
 ```json
 [
