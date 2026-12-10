@@ -11,7 +11,7 @@ The `hammer` CLI and MCP server speak one command language and send each call to
 | `AgentClient` | [Drivers/App](../../Sources/HammerCLI/Drivers/App) | Every command, inside the app, through the agent's [HTTP API](http-api.md). |
 | `SimulatorDriver` | [Drivers/Simulator](../../Sources/HammerCLI/Drivers/Simulator) | `describe` and `tap` on the simulator's whole screen, from the Mac. |
 | `AndroidAgentClient` | [Drivers/Android](../../Sources/HammerCLI/Drivers/Android) | Every command, inside an Android app, through `adb forward` to the agent's [HTTP API](http-api.md). |
-| `AndroidSystemDriver` | [Drivers/Android](../../Sources/HammerCLI/Drivers/Android) | `describe`, `tap`, `swipe`, `edge_swipe`, `type_text`, `press_key` and `screenshot` on an Android device's whole screen, through adb. |
+| `AndroidSystemDriver` | [Drivers/Android](../../Sources/HammerCLI/Drivers/Android) | `describe`, `tap`, `swipe`, `edge_swipe`, `accessibility_focus`, `type_text`, `press_key` and `screenshot` on an Android device's whole screen, through adb. |
 
 The system drivers share [Drivers/Screen](../../Sources/HammerCLI/Drivers/Screen): targets, queries and the describe output for elements read from outside the app.
 

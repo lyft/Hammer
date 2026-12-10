@@ -21,7 +21,7 @@ struct PlatformCatalogTests {
     func androidCatalogLeavesOutUIKitCommands() {
         #expect(BuiltinCommands.all(for: .android).map(\.name) == [
             "describe", "tap", "perform_action", "long_press", "swipe", "edge_swipe", "drag", "pinch",
-            "type_text", "press_key", "wait_for", "wait_for_idle", "screenshot",
+            "accessibility_focus", "type_text", "press_key", "wait_for", "wait_for_idle", "screenshot",
         ])
         #expect(BuiltinCommands.all(for: .iOS) == BuiltinCommands.all)
     }

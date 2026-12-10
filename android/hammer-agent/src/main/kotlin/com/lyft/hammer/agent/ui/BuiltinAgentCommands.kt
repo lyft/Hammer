@@ -9,6 +9,8 @@ import com.lyft.hammer.agent.core.AgentImage
 import com.lyft.hammer.agent.core.BuiltinCommands
 import com.lyft.hammer.agent.core.WireCommand
 import com.lyft.hammer.agent.core.emptyJsonObject
+import com.lyft.hammer.agent.core.json
+import com.lyft.hammer.agent.core.jsonObject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -91,6 +93,19 @@ internal class BuiltinAgentCommands(private val screen: AgentScreen) {
             )
             screen.injector.pinch(from, to, snapshot.density, arguments.double("duration") ?: DEFAULT_PINCH_SECONDS)
             emptyJsonObject
+        },
+        BuiltinCommands.accessibilityFocus to { arguments ->
+            val snapshot = screen.snapshot()
+            val element = AccessibilityFocus.element(Target.parse(arguments), snapshot)
+            val result = screen.accessibilityFocus(element)
+            if (result.screenReaderRunning && !result.focused) {
+                throw AgentError("${element.ref} can't take the screen reader's focus", AgentErrorCode.FAILED, "Call describe and pick another element")
+            }
+            jsonObject(
+                "ref" to element.ref.json,
+                "label" to element.label?.json,
+                "screen_reader_running" to result.screenReaderRunning.json,
+            )
         },
         BuiltinCommands.typeText to { arguments ->
             val target = Target.parse(arguments)

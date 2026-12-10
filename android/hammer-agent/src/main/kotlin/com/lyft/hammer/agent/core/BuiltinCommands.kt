@@ -179,6 +179,22 @@ internal object BuiltinCommands {
         ),
     )
 
+    val accessibilityFocus = CommandDescriptor(
+        name = "accessibility_focus",
+        summary = "Moves TalkBack's focus to an element without activating it, so TalkBack speaks it. Touches from " +
+            "Hammer bypass TalkBack, so tap activates the element instead. Returns the element's ref and label and " +
+            "whether a screen reader is running.",
+        parameters = targetParameters(),
+        examples = listOf(
+            Example(
+                "Focus the button labeled Continue",
+                mapOf("label" to JsonValue.String("Continue"), "traits" to JsonValue.Array(JsonValue.String("button"))),
+            ),
+            Example("Focus an element from describe", mapOf("ref" to JsonValue.String("e12"))),
+            Example("Focus the element at a point", mapOf("x" to JsonValue.Number(28.0), "y" to JsonValue.Number(84.0))),
+        ),
+    )
+
     val typeText = CommandDescriptor(
         name = "type_text",
         summary = "Types text into the focused text field, any characters, and presses enter for each line break. " +
@@ -257,7 +273,7 @@ internal object BuiltinCommands {
 
     /** Every built-in command, in the order the agent lists them. */
     val all: List<CommandDescriptor> = listOf(
-        describe, tap, performAction, longPress, swipe, edgeSwipe, drag, pinch, typeText, pressKey, waitFor, waitForIdle,
-        screenshot,
+        describe, tap, performAction, longPress, swipe, edgeSwipe, drag, pinch, accessibilityFocus, typeText, pressKey,
+        waitFor, waitForIdle, screenshot,
     )
 }
