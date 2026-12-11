@@ -51,6 +51,8 @@ import Foundation
     var accessibilityValue: Any? { get }
     var accessibilityFrame: CGRect { get }
     var accessibilityChildren: [AnyObject]? { get }
+    @objc(isAccessibilityEnabled) var accessibilityEnabled: Bool { get }
+    @objc(isAccessibilitySelected) var accessibilitySelected: Bool { get }
 }
 
 /// An accessibility element on the simulator's screen, from outside the app.
@@ -62,6 +64,10 @@ struct SystemElement {
     /// The frame in screen points.
     let frame: CGRect
     let children: [SystemElement]
+    /// Whether the element takes actions: false for a disabled control, which the app gives `notEnabled`.
+    var enabled = true
+    /// Whether the element is selected, which the app gives with the `selected` trait.
+    var selected = false
     /// The process identifier, which only an application element has.
     var pid: Int32?
 }
@@ -246,7 +252,8 @@ enum SimulatorAccessibility {
         return SystemElement(role: element.accessibilityRole ?? "",
                              identifier: element.accessibilityIdentifier, label: element.accessibilityLabel,
                              value: element.accessibilityValue.map { "\($0)" },
-                             frame: element.accessibilityFrame, children: children)
+                             frame: element.accessibilityFrame, children: children,
+                             enabled: element.accessibilityEnabled, selected: element.accessibilitySelected)
     }
 }
 
