@@ -95,9 +95,18 @@ extension SystemElement: ScreenElement {
         return self.role.hasPrefix("AX") ? String(self.role.dropFirst(2)) : self.role
     }
 
-    /// The agent's trait names for the element's role, so queries read the same in both drivers.
+    /// The agent's trait names for the element's role and state, so queries read the same in both drivers.
     var traits: [String] {
-        return Self.traitsByRole[self.role].map { [$0] } ?? []
+        var traits = Self.traitsByRole[self.role].map { [$0] } ?? []
+        if self.selected {
+            traits.append("selected")
+        }
+
+        if !self.enabled {
+            traits.append("notEnabled")
+        }
+
+        return traits
     }
 }
 #else

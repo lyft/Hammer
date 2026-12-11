@@ -22,5 +22,38 @@ struct SimulatorDriverTests {
 
         #expect(try query.element(in: root).label == "Save")
     }
+
+    @Test
+    func stateBecomesTraits() {
+        let disabled = SystemElement(
+            role: "AXButton", identifier: nil, label: "Save", value: nil,
+            frame: .zero, children: [], enabled: false
+        )
+        let selected = SystemElement(
+            role: "AXRadioButton", identifier: nil, label: "Week", value: "1",
+            frame: .zero, children: [], selected: true
+        )
+        let plain = SystemElement(
+            role: "AXButton", identifier: nil, label: "Cancel", value: nil,
+            frame: .zero, children: []
+        )
+
+        #expect(disabled.traits == ["button", "notEnabled"])
+        #expect(selected.traits == ["selected"])
+        #expect(plain.traits == ["button"])
+    }
+
+    @Test
+    func queriesMatchDisabledElements() throws {
+        let save = SystemElement(role: "AXButton", identifier: nil, label: "Save", value: nil, frame: .zero,
+                                 children: [], enabled: false)
+        let root = SimulatorDriver.root([
+            SystemElement(role: "AXApplication", identifier: nil, label: "App", value: nil, frame: .zero,
+                          children: [save]),
+        ])
+        let query = ElementQuery(identifier: nil, label: nil, value: nil, traits: ["notEnabled"])
+
+        #expect(try query.element(in: root).label == "Save")
+    }
 }
 #endif
