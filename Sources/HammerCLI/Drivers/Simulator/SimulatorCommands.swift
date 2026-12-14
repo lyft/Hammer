@@ -4,7 +4,9 @@ import HammerAgentCore
 enum SimulatorCommands {
     static let udidEnvironmentKey = "HAMMER_SIMULATOR_UDID"
 
-    static let traitNames = ["button", "link", "header", "image", "staticText", "searchField"]
+    static let traitNames = [
+        "button", "link", "header", "image", "staticText", "searchField", "selected", "notEnabled",
+    ]
 
     static let targetParameters: [CommandDescriptor.Parameter] = [
         .init("identifier", .string, "The accessibility identifier of the element."),
