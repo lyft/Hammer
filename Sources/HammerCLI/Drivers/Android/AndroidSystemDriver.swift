@@ -386,8 +386,10 @@ struct PinchArguments: Decodable {
     func fingers(centeredAt center: CGPoint) -> (start: [CGPoint], end: [CGPoint]) {
         let distances = PinchDistances.of(scale: self.scale, distance: self.distance ?? 200)
         func apart(_ distance: Double) -> [CGPoint] {
-            return [CGPoint(x: center.x - distance / 2, y: center.y),
-                    CGPoint(x: center.x + distance / 2, y: center.y),]
+            return [
+                CGPoint(x: center.x - distance / 2, y: center.y),
+                CGPoint(x: center.x + distance / 2, y: center.y),
+            ]
         }
 
         return (apart(distances.start), apart(distances.end))
