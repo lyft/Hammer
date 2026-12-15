@@ -116,21 +116,9 @@ struct AndroidSystemDriver: Driver {
             let target = try arguments.decode(as: ScreenTarget.self)
             let point = try await self.point(of: target, on: screen, metrics: metrics)
             try await screen.tap(point, metrics: metrics)
-        case AndroidSystemCommands.swipe.name:
-            let metrics = try await screen.metrics()
-            let swipe = try arguments.decode(as: SwipeArguments.self)
-            let center = try await self.point(of: swipe.target, on: screen, metrics: metrics)
-            let line = swipe.line(centeredAt: center)
-            try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
-                                   metrics: metrics)
-        case AndroidSystemCommands.edgeSwipe.name:
-            let metrics = try await screen.metrics()
-            let swipe = try arguments.decode(as: SwipeArguments.self)
-            let line = swipe.edgeLine(in: metrics.bounds)
-            try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
-                                   metrics: metrics)
-        case AndroidSystemCommands.pinch.name:
-            try await self.pinch(try arguments.decode(as: PinchArguments.self), on: screen)
+        case AndroidSystemCommands.swipe.name, AndroidSystemCommands.edgeSwipe.name,
+             AndroidSystemCommands.pinch.name:
+            try await self.gesture(descriptor.name, arguments: arguments, on: screen)
         case AndroidSystemCommands.accessibilityFocus.name:
             let metrics = try await screen.metrics()
             let target = try arguments.decode(as: ScreenTarget.self)
@@ -154,6 +142,25 @@ struct AndroidSystemDriver: Driver {
         }
 
         return Data("{}".utf8)
+    }
+
+    private func gesture(_ name: String, arguments: JSONValue, on screen: SystemScreen) async throws {
+        let metrics = try await screen.metrics()
+        switch name {
+        case AndroidSystemCommands.swipe.name:
+            let swipe = try arguments.decode(as: SwipeArguments.self)
+            let center = try await self.point(of: swipe.target, on: screen, metrics: metrics)
+            let line = swipe.line(centeredAt: center)
+            try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
+                                   metrics: metrics)
+        case AndroidSystemCommands.edgeSwipe.name:
+            let swipe = try arguments.decode(as: SwipeArguments.self)
+            let line = swipe.edgeLine(in: metrics.bounds)
+            try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
+                                   metrics: metrics)
+        default:
+            try await self.pinch(try arguments.decode(as: PinchArguments.self), on: screen)
+        }
     }
 
     private func pinch(_ pinch: PinchArguments, on screen: SystemScreen) async throws {
@@ -380,7 +387,7 @@ struct PinchArguments: Decodable {
         let distances = PinchDistances.of(scale: self.scale, distance: self.distance ?? 200)
         func apart(_ distance: Double) -> [CGPoint] {
             return [CGPoint(x: center.x - distance / 2, y: center.y),
-                    CGPoint(x: center.x + distance / 2, y: center.y)]
+                    CGPoint(x: center.x + distance / 2, y: center.y),]
         }
 
         return (apart(distances.start), apart(distances.end))
