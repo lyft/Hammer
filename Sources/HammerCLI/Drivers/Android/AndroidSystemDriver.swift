@@ -129,6 +129,17 @@ struct AndroidSystemDriver: Driver {
             let line = swipe.edgeLine(in: metrics.bounds)
             try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
                                    metrics: metrics)
+        case AndroidSystemCommands.pinch.name:
+            let metrics = try await screen.metrics()
+            let pinch = try arguments.decode(as: PinchArguments.self)
+            if let problem = PinchDistances.problem(scale: pinch.scale, distance: pinch.distance ?? 200) {
+                throw ClientError.invalidArguments(problem.message, hint: problem.hint)
+            }
+
+            let center = try await self.point(of: pinch.target, on: screen, metrics: metrics)
+            let fingers = pinch.fingers(centeredAt: center)
+            try await screen.pinch(from: fingers.start, to: fingers.end, duration: pinch.duration ?? 0.5,
+                                   metrics: metrics)
         case AndroidSystemCommands.accessibilityFocus.name:
             let metrics = try await screen.metrics()
             let target = try arguments.decode(as: ScreenTarget.self)
@@ -338,6 +349,38 @@ struct SwipeArguments: Decodable {
         let distance = self.distance ?? 200
         let end = CGPoint(x: start.x + self.vector.dx * distance, y: start.y + self.vector.dy * distance)
         return (start, end)
+    }
+}
+
+struct PinchArguments: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case scale
+        case distance
+        case duration
+    }
+
+    let target: ScreenTarget
+    let scale: Double
+    let distance: Double?
+    let duration: Double?
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.target = try ScreenTarget(from: decoder)
+        self.scale = try container.decode(Double.self, forKey: .scale)
+        self.distance = try container.decodeIfPresent(Double.self, forKey: .distance)
+        self.duration = try container.decodeIfPresent(Double.self, forKey: .duration)
+    }
+
+    /// The two fingers' places at the start and the end, side by side on the point.
+    func fingers(centeredAt center: CGPoint) -> (start: [CGPoint], end: [CGPoint]) {
+        let distances = PinchDistances.of(scale: self.scale, distance: self.distance ?? 200)
+        func apart(_ distance: Double) -> [CGPoint] {
+            return [CGPoint(x: center.x - distance / 2, y: center.y),
+                    CGPoint(x: center.x + distance / 2, y: center.y)]
+        }
+
+        return (apart(distances.start), apart(distances.end))
     }
 }
 

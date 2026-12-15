@@ -253,8 +253,11 @@ struct AndroidSystemCommandsTests {
         })
 
         #expect(AndroidSystemCommands.all.map(\.name) == [
-            "describe", "tap", "swipe", "edge_swipe", "accessibility_focus", "type_text", "press_key",
+            "describe", "tap", "swipe", "edge_swipe", "pinch", "accessibility_focus", "type_text", "press_key",
             "screenshot",
+        ])
+        #expect(parameters["pinch"] == [
+            "identifier", "label", "value", "traits", "x", "y", "scale", "distance", "duration",
         ])
         #expect(parameters["accessibility_focus"] == ["identifier", "label", "value", "traits", "x", "y"])
         #expect(parameters["tap"] == ["identifier", "label", "value", "traits", "x", "y"])
@@ -334,6 +337,33 @@ struct SwipeArgumentsTests {
     @Test
     func unknownDirectionIsRejected() {
         #expect(throws: DecodingError.self) { try self.swipe(#"{"direction": "diagonal"}"#) }
+    }
+}
+
+struct PinchArgumentsTests {
+    private func pinch(_ json: String) throws -> PinchArguments {
+        return try JSONDecoder().decode(PinchArguments.self, from: Data(json.utf8))
+    }
+
+    @Test
+    func zoomingInSpreadsTheFingersFromTheCenter() throws {
+        let fingers = try self.pinch(#"{"scale": 4, "distance": 200}"#).fingers(centeredAt: CGPoint(x: 200, y: 500))
+
+        #expect(fingers.start == [CGPoint(x: 175, y: 500), CGPoint(x: 225, y: 500)])
+        #expect(fingers.end == [CGPoint(x: 100, y: 500), CGPoint(x: 300, y: 500)])
+    }
+
+    @Test
+    func zoomingOutBringsTheFingersTogether() throws {
+        let fingers = try self.pinch(#"{"scale": 0.5}"#).fingers(centeredAt: CGPoint(x: 200, y: 500))
+
+        #expect(fingers.start == [CGPoint(x: 100, y: 500), CGPoint(x: 300, y: 500)])
+        #expect(fingers.end == [CGPoint(x: 150, y: 500), CGPoint(x: 250, y: 500)])
+    }
+
+    @Test
+    func scaleIsRequired() {
+        #expect(throws: DecodingError.self) { try self.pinch(#"{"distance": 100}"#) }
     }
 }
 

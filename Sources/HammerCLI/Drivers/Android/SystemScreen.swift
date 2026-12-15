@@ -17,6 +17,10 @@ protocol SystemScreen: Sendable {
     func swipe(from start: CGPoint, to end: CGPoint, duration: TimeInterval, metrics: AndroidScreen.Metrics)
         async throws
 
+    /// Moves two fingers from two points to two others over `duration`, such as to zoom a map.
+    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval, metrics: AndroidScreen.Metrics)
+        async throws
+
     func type(_ text: String) async throws
 
     /// Presses a key by its `KeyEvent` name, such as `KEYCODE_BACK`.
@@ -31,6 +35,15 @@ protocol SystemScreen: Sendable {
 }
 
 extension AndroidScreen: SystemScreen {
+    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval, metrics: AndroidScreen.Metrics)
+        async throws
+    {
+        throw ClientError.failed(.init(
+            error: "pinch needs the system helper, which didn't start",
+            code: .failed,
+            hint: "Run `hammer system start --android` to see why"))
+    }
+
     func accessibilityFocus(_ point: CGPoint, label: String?,
                             metrics: AndroidScreen.Metrics) async throws -> Data {
         throw ClientError.failed(.init(
@@ -79,6 +92,21 @@ struct HelperScreen: SystemScreen {
         _ = try await self.client.run("swipe", arguments: [
             "x": .number(Double(x1)), "y": .number(Double(y1)), "to_x": .number(Double(x2)),
             "to_y": .number(Double(y2)), "duration": .number(duration),
+        ])
+    }
+
+    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval, metrics: AndroidScreen.Metrics)
+        async throws
+    {
+        func pixels(_ points: [CGPoint]) -> JSONValue {
+            return .array(points.map { point in
+                let (x, y) = metrics.pixel(point)
+                return .array([.number(Double(x)), .number(Double(y))])
+            })
+        }
+
+        _ = try await self.client.run("pinch", arguments: [
+            "from": pixels(start), "to": pixels(end), "duration": .number(duration),
         ])
     }
 

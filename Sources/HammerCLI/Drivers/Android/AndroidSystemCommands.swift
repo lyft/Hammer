@@ -73,6 +73,27 @@ enum AndroidSystemCommands {
         ]
     )
 
+    static let pinch = CommandDescriptor(
+        name: "pinch",
+        summary: """
+            Touches two fingers on either side of an element or a point anywhere on the device's screen and \
+            moves them apart or together, such as to zoom a map. A scale above 1 spreads them to zoom in, \
+            and below 1 brings them together to zoom out. Needs the system helper.
+            """,
+        parameters: targetParameters + [
+            .init("scale", .number, """
+                The distance between the fingers at the end divided by the one at the start, such as 2 to \
+                zoom in or 0.5 to zoom out.
+                """, isRequired: true),
+            .init("distance", .number, "The dp between the fingers when they're farthest apart. Defaults to 200."),
+            .init("duration", .number, "The seconds the pinch takes. Defaults to 0.5."),
+        ],
+        examples: [
+            .init("Zoom a map in", ["x": 200, "y": 400, "scale": 2]),
+            .init("Zoom out", ["x": 200, "y": 400, "scale": 0.5]),
+        ]
+    )
+
     static let accessibilityFocus = CommandDescriptor(
         name: "accessibility_focus",
         summary: """
@@ -130,7 +151,7 @@ enum AndroidSystemCommands {
         ]
     )
 
-    static let all = [describe, tap, swipe, edgeSwipe, accessibilityFocus, typeText, pressKey, screenshot]
+    static let all = [describe, tap, swipe, edgeSwipe, pinch, accessibilityFocus, typeText, pressKey, screenshot]
 
     /// `input keyevent` codes for Hammer's `KeyboardKey` names, plus the device's own buttons, named like the
     /// app agent's `deviceBack`.
