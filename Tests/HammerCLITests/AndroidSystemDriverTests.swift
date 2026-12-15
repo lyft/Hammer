@@ -253,8 +253,8 @@ struct AndroidSystemCommandsTests {
         })
 
         #expect(AndroidSystemCommands.all.map(\.name) == [
-            "describe", "tap", "swipe", "edge_swipe", "pinch", "accessibility_focus", "type_text", "press_key",
-            "screenshot",
+            "describe", "tap", "swipe", "edge_swipe", "pinch", "accessibility_focus", "type_text",
+            "press_key", "screenshot",
         ])
         #expect(parameters["pinch"] == [
             "identifier", "label", "value", "traits", "x", "y", "scale", "distance", "duration",
@@ -347,7 +347,8 @@ struct PinchArgumentsTests {
 
     @Test
     func zoomingInSpreadsTheFingersFromTheCenter() throws {
-        let fingers = try self.pinch(#"{"scale": 4, "distance": 200}"#).fingers(centeredAt: CGPoint(x: 200, y: 500))
+        let fingers = try self.pinch(#"{"scale": 4, "distance": 200}"#)
+            .fingers(centeredAt: CGPoint(x: 200, y: 500))
 
         #expect(fingers.start == [CGPoint(x: 175, y: 500), CGPoint(x: 225, y: 500)])
         #expect(fingers.end == [CGPoint(x: 100, y: 500), CGPoint(x: 300, y: 500)])

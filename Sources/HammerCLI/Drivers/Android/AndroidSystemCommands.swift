@@ -85,7 +85,8 @@ enum AndroidSystemCommands {
                 The distance between the fingers at the end divided by the one at the start, such as 2 to \
                 zoom in or 0.5 to zoom out.
                 """, isRequired: true),
-            .init("distance", .number, "The dp between the fingers when they're farthest apart. Defaults to 200."),
+            .init("distance", .number,
+                  "The dp between the fingers when they're farthest apart. Defaults to 200."),
             .init("duration", .number, "The seconds the pinch takes. Defaults to 0.5."),
         ],
         examples: [
@@ -151,7 +152,9 @@ enum AndroidSystemCommands {
         ]
     )
 
-    static let all = [describe, tap, swipe, edgeSwipe, pinch, accessibilityFocus, typeText, pressKey, screenshot]
+    static let all = [
+        describe, tap, swipe, edgeSwipe, pinch, accessibilityFocus, typeText, pressKey, screenshot,
+    ]
 
     /// `input keyevent` codes for Hammer's `KeyboardKey` names, plus the device's own buttons, named like the
     /// app agent's `deviceBack`.

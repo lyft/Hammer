@@ -130,16 +130,7 @@ struct AndroidSystemDriver: Driver {
             try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
                                    metrics: metrics)
         case AndroidSystemCommands.pinch.name:
-            let metrics = try await screen.metrics()
-            let pinch = try arguments.decode(as: PinchArguments.self)
-            if let problem = PinchDistances.problem(scale: pinch.scale, distance: pinch.distance ?? 200) {
-                throw ClientError.invalidArguments(problem.message, hint: problem.hint)
-            }
-
-            let center = try await self.point(of: pinch.target, on: screen, metrics: metrics)
-            let fingers = pinch.fingers(centeredAt: center)
-            try await screen.pinch(from: fingers.start, to: fingers.end, duration: pinch.duration ?? 0.5,
-                                   metrics: metrics)
+            try await self.pinch(try arguments.decode(as: PinchArguments.self), on: screen)
         case AndroidSystemCommands.accessibilityFocus.name:
             let metrics = try await screen.metrics()
             let target = try arguments.decode(as: ScreenTarget.self)
@@ -163,6 +154,18 @@ struct AndroidSystemDriver: Driver {
         }
 
         return Data("{}".utf8)
+    }
+
+    private func pinch(_ pinch: PinchArguments, on screen: SystemScreen) async throws {
+        if let problem = PinchDistances.problem(scale: pinch.scale, distance: pinch.distance ?? 200) {
+            throw ClientError.invalidArguments(problem.message, hint: problem.hint)
+        }
+
+        let metrics = try await screen.metrics()
+        let center = try await self.point(of: pinch.target, on: screen, metrics: metrics)
+        let fingers = pinch.fingers(centeredAt: center)
+        try await screen.pinch(from: fingers.start, to: fingers.end, duration: pinch.duration ?? 0.5,
+                               metrics: metrics)
     }
 
     private func type(_ typing: TypingArguments, on screen: SystemScreen) async throws {

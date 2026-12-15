@@ -18,7 +18,8 @@ protocol SystemScreen: Sendable {
         async throws
 
     /// Moves two fingers from two points to two others over `duration`, such as to zoom a map.
-    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval, metrics: AndroidScreen.Metrics)
+    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval,
+               metrics: AndroidScreen.Metrics)
         async throws
 
     func type(_ text: String) async throws
@@ -35,7 +36,8 @@ protocol SystemScreen: Sendable {
 }
 
 extension AndroidScreen: SystemScreen {
-    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval, metrics: AndroidScreen.Metrics)
+    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval,
+               metrics: AndroidScreen.Metrics)
         async throws
     {
         throw ClientError.failed(.init(
@@ -95,7 +97,8 @@ struct HelperScreen: SystemScreen {
         ])
     }
 
-    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval, metrics: AndroidScreen.Metrics)
+    func pinch(from start: [CGPoint], to end: [CGPoint], duration: TimeInterval,
+               metrics: AndroidScreen.Metrics)
         async throws
     {
         func pixels(_ points: [CGPoint]) -> JSONValue {
