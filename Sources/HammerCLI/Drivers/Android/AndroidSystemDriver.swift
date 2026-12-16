@@ -146,16 +146,13 @@ struct AndroidSystemDriver: Driver {
         return Data("{}".utf8)
     }
 
-    /// The point `click` acts on, or nil for an element, which needs an identifier or label.
-    static func clickPoint(of target: ScreenTarget) throws -> CGPoint? {
-        let point = try target.point()
-        guard (target.identifier != nil || target.label != nil) != (point != nil) else {
-            throw ClientError.invalidArguments("Pass an identifier or label, or x and y", hint: """
-                click takes an element by identifier or label, or a point, not both
+    /// `click` acts on an element, which needs an identifier or label.
+    static func checkClickTarget(_ target: ScreenTarget) throws {
+        guard target.identifier != nil || target.label != nil else {
+            throw ClientError.invalidArguments("Pass an identifier or label", hint: """
+                click takes an element by identifier or label
                 """)
         }
-
-        return point
     }
 
     private func accessibilityFocus(_ target: ScreenTarget, on screen: SystemScreen) async throws -> Data {
@@ -172,9 +169,8 @@ struct AndroidSystemDriver: Driver {
     }
 
     private func click(_ target: ScreenTarget, on screen: SystemScreen) async throws {
-        let point = try Self.clickPoint(of: target)
-        try await screen.click(identifier: target.identifier, label: target.label, point: point,
-                               metrics: try await screen.metrics())
+        try Self.checkClickTarget(target)
+        try await screen.click(identifier: target.identifier, label: target.label)
     }
 
     private func type(_ typing: TypingArguments, on screen: SystemScreen) async throws {

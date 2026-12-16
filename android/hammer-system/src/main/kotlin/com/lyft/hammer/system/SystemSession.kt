@@ -54,11 +54,10 @@ internal class SystemSession(
             emptyJsonObject
         },
         command(CLICK) { arguments ->
-            val point = if (arguments.number("x") != null || arguments.number("y") != null) arguments.point() else null
             val identifier = arguments.string("identifier")
             val label = arguments.string("label")
-            if ((identifier != null || label != null) == (point != null)) throw invalid("Pass an identifier or label, or x and y")
-            clicker.click(ClickTarget(identifier, label, point))
+            if (identifier == null && label == null) throw invalid("Pass an identifier or label")
+            clicker.click(ClickTarget(identifier, label, point = null))
             emptyJsonObject
         },
         command(LONG_PRESS) { arguments ->
@@ -191,12 +190,10 @@ internal class SystemSession(
         val TAP = CommandDescriptor("tap", "Taps a point", listOf(X, Y, number("count", "How many taps")))
         val CLICK = CommandDescriptor(
             "click",
-            "Clicks an element by its accessibility action, found in the screen as it is now, or the clickable node at a point",
+            "Clicks an element by its accessibility action, found in the screen as it is now",
             listOf(
                 Parameter("identifier", ParameterType.StringValue, "The resource id name of the element"),
                 Parameter("label", ParameterType.StringValue, "The element's content description or text"),
-                number("x", "The x coordinate in pixels, instead of an element"),
-                number("y", "The y coordinate in pixels, instead of an element"),
             ),
         )
         val LONG_PRESS = CommandDescriptor("long_press", "Presses and holds a point", listOf(X, Y, DURATION))
