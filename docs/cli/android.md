@@ -35,7 +35,7 @@ A `no_device` error lists the attached devices and their states, such as `unauth
 
 ## System UI
 
-`--system` runs `describe`, `tap`, `swipe`, `edge_swipe`, `type_text`, `press_key` and `screenshot` on the whole screen through `hammer`'s system helper, to reach permission dialogs, the notification shade, the home screen and other apps. See [System UI](system-ui.md#android).
+`--system` runs `describe`, `tap`, `swipe`, `edge_swipe`, `pinch`, `type_text`, `press_key` and `screenshot` on the whole screen through `hammer`'s system helper, to reach permission dialogs, the notification shade, the home screen and other apps. See [System UI](system-ui.md#android).
 
 ## Web pages
 
