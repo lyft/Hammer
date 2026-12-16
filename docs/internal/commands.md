@@ -210,6 +210,8 @@ Gestures act on a target, or on the center of the window without one. They fail 
 | target | | center | What to tap. |
 | `count` | integer | `1` | Number of taps, `2` for a double tap. Below 1 fails with `invalid_arguments`. |
 
+- **A real touch:** on every platform and driver, `tap` touches a point through the platform's normal touch dispatch and hit testing, so it fails where a user's finger would. Don't change it to run an accessibility action instead (such as Android's `ACTION_CLICK`), or fall back to one: that calls the element's handler without hit testing, so a test passes for something a user can't do. Accessibility actions belong in explicit commands such as [`perform_action`](#perform_action).
+
 ### perform_action
 
 Runs one of an element's `actions` from `describe`, the way a screen reader runs it, instead of touching the element.
