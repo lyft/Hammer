@@ -33,6 +33,7 @@ internal class SystemSession(
     private val lastUse = AtomicLong(clock())
     private val reader = WindowReader(automation)
     private val input = InputInjector(automation)
+    private val clicker = LiveClicker(automation)
 
     fun idleMillis(): Long = clock() - lastUse.get()
 
@@ -50,6 +51,13 @@ internal class SystemSession(
         },
         command(TAP) { arguments ->
             input.tap(arguments.point(), count = arguments.number("count")?.toInt() ?: 1)
+            emptyJsonObject
+        },
+        command(CLICK) { arguments ->
+            val identifier = arguments.string("identifier")
+            val label = arguments.string("label")
+            if (identifier == null && label == null) throw invalid("Pass an identifier or label")
+            clicker.click(ClickTarget(identifier, label, point = null))
             emptyJsonObject
         },
         command(LONG_PRESS) { arguments ->
@@ -180,6 +188,14 @@ internal class SystemSession(
             listOf(Parameter("package", ParameterType.StringValue, "Only the windows of this app")),
         )
         val TAP = CommandDescriptor("tap", "Taps a point", listOf(X, Y, number("count", "How many taps")))
+        val CLICK = CommandDescriptor(
+            "click",
+            "Clicks an element by its accessibility action, found in the screen as it is now",
+            listOf(
+                Parameter("identifier", ParameterType.StringValue, "The resource id name of the element"),
+                Parameter("label", ParameterType.StringValue, "The element's content description or text"),
+            ),
+        )
         val LONG_PRESS = CommandDescriptor("long_press", "Presses and holds a point", listOf(X, Y, DURATION))
         val SWIPE = CommandDescriptor(
             "swipe",

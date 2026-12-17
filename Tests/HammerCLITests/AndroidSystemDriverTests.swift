@@ -253,12 +253,29 @@ struct AndroidSystemCommandsTests {
         })
 
         #expect(AndroidSystemCommands.all.map(\.name) == [
-            "describe", "tap", "swipe", "edge_swipe", "accessibility_focus", "type_text", "press_key",
-            "screenshot",
+            "describe", "tap", "click", "swipe", "edge_swipe", "accessibility_focus", "type_text",
+            "press_key", "screenshot",
         ])
         #expect(parameters["accessibility_focus"] == ["identifier", "label", "value", "traits", "x", "y"])
         #expect(parameters["tap"] == ["identifier", "label", "value", "traits", "x", "y"])
+        #expect(parameters["click"] == ["identifier", "label"])
         #expect(parameters["screenshot"] == ["identifier", "label", "value", "traits", "scale"])
+    }
+
+    @Test
+    func clickNeedsAnIdentifierOrALabel() throws {
+        func target(_ json: String) throws -> ScreenTarget {
+            try JSONDecoder().decode(ScreenTarget.self, from: Data(json.utf8))
+        }
+
+        try AndroidSystemDriver.checkClickTarget(target(#"{"identifier":"a"}"#))
+        try AndroidSystemDriver.checkClickTarget(target(#"{"label":"a"}"#))
+        #expect(throws: ClientError.self) { try AndroidSystemDriver.checkClickTarget(target("{}")) }
+    }
+
+    @Test
+    func clickIsNotARead() {
+        #expect(!AndroidSystemDriver.isRead("click"))
     }
 
     @Test

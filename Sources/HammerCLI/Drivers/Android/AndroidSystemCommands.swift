@@ -41,6 +41,25 @@ enum AndroidSystemCommands {
         ]
     )
 
+    static let click = CommandDescriptor(
+        name: "click",
+        summary: """
+            Clicks an element by its accessibility action instead of touching a point, so a checkbox, \
+            switch or radio row whose label holds a link toggles without opening the link, and the click \
+            doesn't depend on where the screen was when it was read: the helper finds the element in the \
+            screen as it is. Needs the system helper. Fails with not_found when nothing matches, \
+            ambiguous_target when several do, and invalid_arguments when the element isn't clickable or is \
+            disabled.
+            """,
+        parameters: [
+            .init("identifier", .string, "The resource id name of the element, such as bff_terms_checkbox_0"),
+            .init("label", .string, "The content description of the element, or its text."),
+        ],
+        examples: [
+            .init("Toggle a consent switch", ["identifier": "bff_terms_checkbox_0"]),
+        ]
+    )
+
     static let swipe = CommandDescriptor(
         name: "swipe",
         summary: "Swipes over an element or a point anywhere on the device's screen.",
@@ -130,7 +149,9 @@ enum AndroidSystemCommands {
         ]
     )
 
-    static let all = [describe, tap, swipe, edgeSwipe, accessibilityFocus, typeText, pressKey, screenshot]
+    static let all = [
+        describe, tap, click, swipe, edgeSwipe, accessibilityFocus, typeText, pressKey, screenshot,
+    ]
 
     /// `input keyevent` codes for Hammer's `KeyboardKey` names, plus the device's own buttons, named like the
     /// app agent's `deviceBack`.
