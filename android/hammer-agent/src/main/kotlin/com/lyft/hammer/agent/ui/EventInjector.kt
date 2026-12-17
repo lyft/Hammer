@@ -1,6 +1,8 @@
 package com.lyft.hammer.agent.ui
 
 import android.app.Dialog
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
@@ -13,7 +15,10 @@ import com.lyft.hammer.agent.AgentError
 import com.lyft.hammer.agent.AgentErrorCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.math.max
 
 /**
@@ -61,26 +66,56 @@ internal class EventInjector(
         }
     }
 
-    /** Puts two fingers down at [from], moves them to [to] over [durationSeconds] and lifts them, for pinches. */
+    /**
+     * Puts two fingers down at [from], moves them to [to] over [durationSeconds] and lifts them, for pinches.
+     * The whole gesture is scheduled on the main thread up front, each touch timed from the start, so a
+     * busy main thread bunches the moves up instead of stretching the pinch. Map views that pinch to zoom
+     * didn't recognize the stretched one.
+     */
     suspend fun pinch(from: List<Point>, to: List<Point>, density: Double, durationSeconds: Double) {
         val durationMillis = durationSeconds.millis
         val steps = max(MIN_MOVES, (durationMillis / MOVE_INTERVAL_MILLIS).toInt())
         val gesture = gestureAt(from[0], density)
-        withContext(main) { gesture.dispatchFingers(MotionEvent.ACTION_DOWN, from.take(1)) }
-        gesture.whileDown {
-            withContext(main) { gesture.dispatchFingers(secondFinger(MotionEvent.ACTION_POINTER_DOWN), from) }
+        val touches = buildList<Pair<Long, () -> Unit>> {
+            add(0L to { gesture.dispatchFingers(MotionEvent.ACTION_DOWN, from.take(1)) })
+            add(SECOND_FINGER_DELAY_MILLIS to { gesture.dispatchFingers(secondFinger(MotionEvent.ACTION_POINTER_DOWN), from) })
+            val movesStart = SECOND_FINGER_DELAY_MILLIS + FIRST_MOVE_DELAY_MILLIS
             for (step in 1..steps) {
-                delay(durationMillis / steps)
                 val fraction = step.toDouble() / steps
                 val fingers = from.zip(to) { start, end ->
                     Point(start.x + (end.x - start.x) * fraction, start.y + (end.y - start.y) * fraction)
                 }
-                withContext(main) { gesture.dispatchFingers(MotionEvent.ACTION_MOVE, fingers) }
+                add(movesStart + durationMillis * step / steps to { gesture.dispatchFingers(MotionEvent.ACTION_MOVE, fingers) })
             }
-            withContext(main) {
+            add(movesStart + durationMillis + LIFT_DELAY_MILLIS to {
                 gesture.dispatchFingers(secondFinger(MotionEvent.ACTION_POINTER_UP), to)
                 gesture.dispatchFingers(MotionEvent.ACTION_UP, to.take(1))
+            })
+        }
+        gesture.whileDown { schedule(touches) }
+    }
+
+    /** Runs each of [touches] on the main thread its delay in milliseconds from now, and returns once the last has run. */
+    private suspend fun schedule(touches: List<Pair<Long, () -> Unit>>) = withContext(main) {
+        val handler = Handler(Looper.getMainLooper())
+        try {
+            suspendCancellableCoroutine { continuation ->
+                touches.forEachIndexed { index, (delayMillis, touch) ->
+                    handler.postDelayed(
+                        {
+                            try {
+                                touch()
+                                if (index == touches.lastIndex) continuation.resume(Unit)
+                            } catch (error: Throwable) {
+                                continuation.resumeWithException(error)
+                            }
+                        },
+                        delayMillis,
+                    )
+                }
             }
+        } finally {
+            handler.removeCallbacksAndMessages(null)
         }
     }
 
@@ -199,7 +234,7 @@ internal class EventInjector(
 
         /** Runs [body], which lifts the fingers, and cancels the touch if it fails or is cancelled first. */
         suspend fun <T> whileDown(body: suspend () -> T): T =
-            whileFingerDown(cancel = { withContext(main) { dispatchFingers(MotionEvent.ACTION_CANCEL, fingers) } }, body = body)
+            whileFingerDown(cancel = { withContext(main) { if (fingers.isNotEmpty()) dispatchFingers(MotionEvent.ACTION_CANCEL, fingers) } }, body = body)
 
         fun dispatch(action: Int, point: Point) {
             fingers = listOf(point)
@@ -270,6 +305,9 @@ internal class EventInjector(
         const val BETWEEN_TAPS_MILLIS = 80L
         const val MOVE_INTERVAL_MILLIS = 10L
         const val MIN_MOVES = 2
+        const val SECOND_FINGER_DELAY_MILLIS = 25L
+        const val FIRST_MOVE_DELAY_MILLIS = 65L
+        const val LIFT_DELAY_MILLIS = 10L
         const val MILLIS_PER_SECOND = 1000
         val KEY_ACTIONS = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)
     }
