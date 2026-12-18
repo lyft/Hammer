@@ -41,14 +41,15 @@ struct DescribeCommand: AgentCommand {
         context.references.removeReleased()
         let pageNodes = await self.pageNodes(in: eventGenerator.window, context: context)
         let includeAll = arguments.all ?? false
-        let keyWindowNodes = self.nodes(for: snapshot, includeAll: includeAll, pageNodes: pageNodes, in: context)
+        let keyWindowNodes = self.nodes(for: snapshot, includeAll: includeAll, pageNodes: pageNodes,
+                                        in: context)
         guard arguments.windows ?? false else {
             return keyWindowNodes
         }
 
         let otherNodes = self.otherWindows(of: eventGenerator.window).flatMap { window in
-            self.nodes(for: EventGenerator.elementSnapshot(of: window), includeAll: includeAll, pageNodes: [:],
-                       in: context)
+            self.nodes(for: EventGenerator.elementSnapshot(of: window), includeAll: includeAll,
+                       pageNodes: [:], in: context)
         }
         return keyWindowNodes + otherNodes
     }

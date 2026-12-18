@@ -25,6 +25,17 @@ public enum BuiltinCommands {
 
     public static let swipeDirections = ["up", "down", "left", "right"]
 
+    /// The parameters of `describe` on every platform.
+    static let describeParameters: [CommandDescriptor.Parameter] = [
+        .init("all", .boolean, "Include every visible view, even without accessibility information."),
+    ]
+
+    /// The examples of `describe` on every platform.
+    static let describeExamples: [CommandDescriptor.Example] = [
+        .init("List the elements on screen"),
+        .init("Include every view, such as to find one without accessibility information", ["all": true]),
+    ]
+
     public static let describe = CommandDescriptor(
         name: "describe",
         summary: """
@@ -34,17 +45,14 @@ public enum BuiltinCommands {
             Containers without accessibility information are left out unless `all` is set. Other windows of \
             the app, such as a toast's, are left out unless `windows` is set.
             """,
-        parameters: [
-            .init("all", .boolean, "Include every visible view, even without accessibility information."),
+        parameters: describeParameters + [
             .init("windows", .boolean, """
                 Also list the app's other visible windows after the key window, such as a toast or banner in \
                 a window of its own, in the order they are drawn. Refs in them are for reading: touches go \
                 to the key window.
                 """),
         ],
-        examples: [
-            .init("List the elements on screen"),
-            .init("Include every view, such as to find one without accessibility information", ["all": true]),
+        examples: describeExamples + [
             .init("Include a toast or other overlay in a window of its own", ["windows": true]),
         ]
     )
