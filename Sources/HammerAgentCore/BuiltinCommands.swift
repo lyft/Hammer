@@ -25,17 +25,6 @@ public enum BuiltinCommands {
 
     public static let swipeDirections = ["up", "down", "left", "right"]
 
-    /// The parameters of `describe` on every platform.
-    static let describeParameters: [CommandDescriptor.Parameter] = [
-        .init("all", .boolean, "Include every visible view, even without accessibility information."),
-    ]
-
-    /// The examples of `describe` on every platform.
-    static let describeExamples: [CommandDescriptor.Example] = [
-        .init("List the elements on screen"),
-        .init("Include every view, such as to find one without accessibility information", ["all": true]),
-    ]
-
     public static let describe = CommandDescriptor(
         name: "describe",
         summary: """
@@ -45,14 +34,17 @@ public enum BuiltinCommands {
             Containers without accessibility information are left out unless `all` is set. Other windows of \
             the app, such as a toast's, are left out unless `windows` is set.
             """,
-        parameters: describeParameters + [
+        parameters: [
+            .init("all", .boolean, "Include every visible view, even without accessibility information."),
             .init("windows", .boolean, """
-                Also list the app's other visible windows after the key window, such as a toast or banner in \
-                a window of its own, in the order they are drawn. Refs in them are for reading: touches go \
-                to the key window.
+                Also list the app's other visible windows, such as a toast or banner in a window of its own. \
+                On iOS they follow the key window in the order they are drawn, and their refs are for \
+                reading: touches go to the key window. Android lists every window anyway.
                 """),
         ],
-        examples: describeExamples + [
+        examples: [
+            .init("List the elements on screen"),
+            .init("Include every view, such as to find one without accessibility information", ["all": true]),
             .init("Include a toast or other overlay in a window of its own", ["windows": true]),
         ]
     )

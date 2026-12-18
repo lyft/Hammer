@@ -62,8 +62,8 @@ extension BuiltinCommands {
                 whether touches reach them. Each has a ref, such as e12, that other commands take to target \
                 it. Containers without accessibility information are left out unless `all` is set.
                 """,
-            parameters: BuiltinCommands.describeParameters,
-            examples: BuiltinCommands.describeExamples
+            parameters: BuiltinCommands.describe.parameters,
+            examples: BuiltinCommands.describe.examples
         )
 
         public static let tap = CommandDescriptor(
