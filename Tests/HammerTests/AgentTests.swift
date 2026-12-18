@@ -88,6 +88,33 @@ final class AgentTests: XCTestCase {
         XCTAssertTrue(output.contains(#""traits":["button"]"#), output)
     }
 
+    func testDescribeListsOtherWindowsOnlyWhenAsked() async throws {
+        let button = self.button(title: "Sign In", identifier: "sign_in")
+        try await self.present(button)
+        let scene = try XCTUnwrap(button.window?.windowScene)
+        let toastWindow = UIWindow(windowScene: scene)
+        toastWindow.windowLevel = .alert
+        let toast = UIViewController()
+        let label = UILabel(frame: CGRect(x: 0, y: 80, width: 200, height: 40))
+        label.text = "Saved"
+        label.accessibilityIdentifier = "toast"
+        toast.view.addSubview(label)
+        toastWindow.rootViewController = toast
+        toastWindow.isHidden = false
+        defer { toastWindow.isHidden = true }
+
+        let (plain, _) = try await self.agent.run("describe")
+        let (withWindows, status) = try await self.agent.run("describe", ["windows": true])
+        XCTAssertEqual(status, 200)
+        let plainIdentifiers = try JSONDecoder().decode([DescribedNode].self, from: plain)
+            .flatMap(\.flattened).compactMap(\.identifier)
+        let identifiers = try JSONDecoder().decode([DescribedNode].self, from: withWindows)
+            .flatMap(\.flattened).compactMap(\.identifier)
+        XCTAssertFalse(plainIdentifiers.contains("toast"), "\(plainIdentifiers)")
+        XCTAssertTrue(identifiers.contains("toast"), "\(identifiers)")
+        XCTAssertTrue(identifiers.contains("sign_in"), "\(identifiers)")
+    }
+
     func testTypeTextTapsFieldFirst() async throws {
         let textField = UITextField()
         textField.accessibilityIdentifier = "name"
