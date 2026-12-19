@@ -86,6 +86,40 @@ final class WaitingTests: XCTestCase {
         XCTAssertTrue(eventGenerator.viewIsHittable("my_button"))
     }
 
+    func testWaitTimeoutsNameTheElement() async throws {
+        let view = UIButton(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        view.accessibilityIdentifier = "my_button"
+        view.setContentHuggingPriority(.required, for: .vertical)
+        view.setContentHuggingPriority(.required, for: .horizontal)
+        view.backgroundColor = .green
+
+        let eventGenerator = try await EventGenerator(view: view)
+        try await eventGenerator.waitUntilHittable(timeout: 1)
+
+        do {
+            try await eventGenerator.waitUntilExists("my_other_button", timeout: 0.1)
+            XCTFail("Waiting for a missing element should throw")
+        } catch HammerError.unableToFindElement(let query) {
+            XCTAssertEqual(query.identifier, "my_other_button")
+        }
+
+        view.isUserInteractionEnabled = false
+        do {
+            try await eventGenerator.waitUntilHittable("my_button", timeout: 0.1)
+            XCTFail("Waiting for an element that ignores touches should throw")
+        } catch HammerError.elementIsNotHittable(let query) {
+            XCTAssertEqual(query.identifier, "my_button")
+        }
+
+        view.isHidden = true
+        do {
+            try await eventGenerator.waitUntilVisible("my_button", timeout: 0.1)
+            XCTFail("Waiting for a hidden element should throw")
+        } catch HammerError.elementIsNotVisible(let query) {
+            XCTAssertEqual(query.identifier, "my_button")
+        }
+    }
+
     func testViewForIdentifierWithTimeout() async throws {
         let view = UIButton(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
         view.accessibilityIdentifier = "my_button"
