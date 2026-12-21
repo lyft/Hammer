@@ -47,18 +47,27 @@ struct DescribeCommand: AgentCommand {
             return keyWindowNodes
         }
 
-        let otherNodes = self.otherWindows(of: eventGenerator.window).flatMap { window in
-            self.nodes(for: EventGenerator.elementSnapshot(of: window), includeAll: includeAll,
-                       pageNodes: [:], in: context)
+        let keyWindow = eventGenerator.window
+        return self.visibleWindows(of: keyWindow).flatMap { window in
+            guard window !== keyWindow else {
+                return keyWindowNodes
+            }
+
+            return self.nodes(for: EventGenerator.elementSnapshot(of: window), includeAll: includeAll,
+                              pageNodes: [:], in: context)
         }
-        return keyWindowNodes + otherNodes
     }
 
-    /// The visible windows of the key window's scene besides it, in the order they are drawn.
-    private func otherWindows(of keyWindow: UIWindow) -> [UIWindow] {
-        return (keyWindow.windowScene?.windows ?? [])
-            .filter { $0 !== keyWindow && !$0.isHidden && $0.alpha >= 0.01 }
-            .sorted { $0.windowLevel < $1.windowLevel }
+    /// The key window and the visible windows of its scene, in the order they are drawn: by window level,
+    /// and by their order in the scene within a level. The key window is not always the first, such as when
+    /// a screen is presented in a window of its own over the app's main one.
+    private func visibleWindows(of keyWindow: UIWindow) -> [UIWindow] {
+        let windows = (keyWindow.windowScene?.windows ?? [])
+            .filter { $0 === keyWindow || (!$0.isHidden && $0.alpha >= 0.01) }
+        let drawn = windows.contains { $0 === keyWindow } ? windows : [keyWindow] + windows
+        return drawn.enumerated()
+            .sorted { ($0.element.windowLevel, $0.offset) < ($1.element.windowLevel, $1.offset) }
+            .map(\.element)
     }
 
     /// Reads the pages of the window's web views at the same time, and returns their visible elements' nodes

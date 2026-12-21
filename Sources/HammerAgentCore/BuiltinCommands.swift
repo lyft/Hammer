@@ -38,7 +38,7 @@ public enum BuiltinCommands {
             .init("all", .boolean, "Include every visible view, even without accessibility information."),
             .init("windows", .boolean, """
                 Also list the app's other visible windows, such as a toast or banner in a window of its own. \
-                On iOS they follow the key window in the order they are drawn, and their refs are for \
+                On iOS they are listed with the key window, back to front, and their refs are for \
                 reading: touches go to the key window. Android lists every window anyway.
                 """),
         ],
