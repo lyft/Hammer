@@ -15,6 +15,7 @@ private struct FakeElement: ScreenElement {
     var frame = CGRect(x: 0, y: 0, width: 10, height: 10)
     var children: [FakeElement] = []
     var pid: Int32?
+    var customActions: [String] = []
 }
 
 private func target(_ json: String) throws -> ScreenTarget {
@@ -120,6 +121,35 @@ struct ScreenElementsTests {
 
         #expect(json == #"[{"frame":{"height":4,"width":3,"x":1,"y":2.1},"label":"OK","traits":["button"],"#
             + #""type":"Button"}]"#)
+    }
+
+    @Test
+    func describeListsCustomActions() throws {
+        let root = FakeElement(type: "Button", label: "Work", traits: ["button"],
+                               customActions: ["Edit work shortcut", "Remove work shortcut"])
+        let json = try #require(String(data: try DescribedElement.encode([root]), encoding: .utf8))
+
+        #expect(json == #"[{"actions":[{"kind":"custom","label":"Edit work shortcut"},"#
+            + #"{"kind":"custom","label":"Remove work shortcut"}],"#
+            + #""frame":{"height":10,"width":10,"x":0,"y":0},"label":"Work","traits":["button"],"#
+            + #""type":"Button"}]"#)
+    }
+
+    @Test
+    func describeKeepsAnElementWithOnlyCustomActions() throws {
+        let root = FakeElement(children: [FakeElement(customActions: ["Delete"])])
+        let json = try #require(String(data: try DescribedElement.encode([root]), encoding: .utf8))
+
+        #expect(json == #"[{"actions":[{"kind":"custom","label":"Delete"}],"#
+            + #""frame":{"height":10,"width":10,"x":0,"y":0},"type":"View"}]"#)
+    }
+
+    @Test
+    func describeLeavesOutActionsWhenThereAreNone() throws {
+        let root = FakeElement(type: "Button", label: "OK", traits: ["button"])
+        let json = try #require(String(data: try DescribedElement.encode([root]), encoding: .utf8))
+
+        #expect(!json.contains("actions"))
     }
 
     @Test

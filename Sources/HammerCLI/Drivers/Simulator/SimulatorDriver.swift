@@ -85,6 +85,10 @@ private struct TapArguments: Decodable {
 }
 
 extension SystemElement: ScreenElement {
+    var customActions: [String] {
+        return self.actions
+    }
+
     private static let traitsByRole = [
         "AXButton": "button", "AXLink": "link", "AXHeading": "header", "AXImage": "image",
         "AXStaticText": "staticText", "AXSearchField": "searchField",
