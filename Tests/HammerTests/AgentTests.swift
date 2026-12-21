@@ -341,6 +341,34 @@ extension AgentTests {
         XCTAssertTrue(identifiers.contains("sign_in"), "\(identifiers)")
     }
 
+    func testDescribeListsWindowsBackToFrontEvenWhenTheKeyWindowIsOnTop() async throws {
+        let button = self.button(title: "Sign In", identifier: "sign_in")
+        try await self.present(button)
+        let scene = try XCTUnwrap(button.window?.windowScene)
+        let overlayWindow = UIWindow(windowScene: scene)
+        overlayWindow.windowLevel = .alert
+        let overlay = UIViewController()
+        let label = UILabel(frame: CGRect(x: 0, y: 80, width: 200, height: 40))
+        label.text = "Welcome"
+        label.accessibilityIdentifier = "overlay"
+        overlay.view.addSubview(label)
+        overlayWindow.rootViewController = overlay
+        overlayWindow.isHidden = false
+        overlayWindow.makeKey()
+        defer {
+            overlayWindow.isHidden = true
+            button.window?.makeKey()
+        }
+
+        let (withWindows, status) = try await self.agent.run("describe", ["windows": true])
+        XCTAssertEqual(status, 200)
+        let identifiers = try JSONDecoder().decode([DescribedNode].self, from: withWindows)
+            .flatMap(\.flattened).compactMap(\.identifier)
+        let overlayIndex = try XCTUnwrap(identifiers.firstIndex(of: "overlay"), "\(identifiers)")
+        let buttonIndex = try XCTUnwrap(identifiers.firstIndex(of: "sign_in"), "\(identifiers)")
+        XCTAssertLessThan(buttonIndex, overlayIndex, "\(identifiers)")
+    }
+
     func testPinchSpreadsTheFingersToZoomIn() async throws {
         try await self.assertPinch(scale: 2)
     }
