@@ -45,4 +45,4 @@ See [Live editing](live-editing.md) for how they fit together.
 
 ## System UI
 
-`describe` and `tap` take `--system` to act on the simulator's or Android device's whole screen, such as a permission alert. On Android, `swipe`, `edge_swipe`, `accessibility_focus`, `type_text`, `press_key` and `screenshot` take it too. See [System UI](system-ui.md).
+`describe` and `tap` take `--system` to act on the simulator's or Android device's whole screen, such as a permission alert. On Android, `click` (an accessibility click that finds the element fresh, for checkboxes and switches whose label holds a link), `swipe`, `edge_swipe`, `accessibility_focus`, `type_text`, `press_key` and `screenshot` take it too. See [System UI](system-ui.md).
