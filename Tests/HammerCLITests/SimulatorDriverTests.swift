@@ -55,5 +55,20 @@ struct SimulatorDriverTests {
 
         #expect(try query.element(in: root).label == "Save")
     }
+
+    @Test
+    func customActionsComeFromTheSystemElement() {
+        let row = SystemElement(
+            role: "AXButton", identifier: nil, label: "Work", value: nil,
+            frame: .zero, children: [], actions: ["Edit work shortcut"]
+        )
+        let plain = SystemElement(
+            role: "AXButton", identifier: nil, label: "Cancel", value: nil,
+            frame: .zero, children: []
+        )
+
+        #expect(row.customActions == ["Edit work shortcut"])
+        #expect(plain.customActions.isEmpty)
+    }
 }
 #endif

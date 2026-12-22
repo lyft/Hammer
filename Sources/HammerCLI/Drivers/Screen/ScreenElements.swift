@@ -27,6 +27,9 @@ protocol ScreenElement {
 
     /// The process identifier, for an application element on the simulator.
     var pid: Int32? { get }
+
+    /// The names of the element's custom accessibility actions.
+    var customActions: [String] { get }
 }
 
 extension ScreenElement {
@@ -40,6 +43,10 @@ extension ScreenElement {
 
     var pid: Int32? {
         return nil
+    }
+
+    var customActions: [String] {
+        return []
     }
 
     var flattened: [Self] {
@@ -168,13 +175,20 @@ struct DescribedElement: Encodable {
     let scroll: [String]?
     let frame: Frame
     let pid: Int32?
+    let actions: [Action]?
     let children: [DescribedElement]?
+
+    struct Action: Encodable {
+        let kind: String
+        let label: String
+    }
 
     /// Converts an element to nodes, replacing the ones without accessibility information by their children.
     static func nodes<Element: ScreenElement>(for element: Element) -> [DescribedElement] {
         let children = element.children.flatMap { Self.nodes(for: $0) }
         guard element.identifier.nonEmpty != nil || element.label.nonEmpty != nil
             || element.value.nonEmpty != nil || !element.traits.isEmpty || !element.scrollDirections.isEmpty
+            || !element.customActions.isEmpty
         else {
             return children
         }
@@ -203,7 +217,11 @@ struct DescribedElement: Encodable {
             scroll: element.scrollDirections.isEmpty ? nil : element.scrollDirections,
             frame: Frame(x: frame.minX.rounded, y: frame.minY.rounded, width: frame.width.rounded,
                          height: frame.height.rounded),
-            pid: pid, children: children.isEmpty ? nil : children)
+            pid: pid,
+            actions: element.customActions.isEmpty
+                ? nil
+                : element.customActions.map { Action(kind: "custom", label: $0) },
+            children: children.isEmpty ? nil : children)
     }
 
     /// The describe output for the screen's root elements.
