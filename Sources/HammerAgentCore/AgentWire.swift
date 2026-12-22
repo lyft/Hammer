@@ -18,6 +18,17 @@ public enum AgentEndpoint {
     /// The path that lists the commands.
     public static let commandsPath = "/commands"
 
+    /// The port set in the environment, or nil if none is.
+    ///
+    /// - parameter environment: The environment to read.
+    ///
+    /// - returns: The port.
+    public static func requestedPort(
+        in environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> UInt16? {
+        return environment[self.portEnvironmentKey].flatMap(UInt16.init)
+    }
+
     /// The port set in the environment, or the default one.
     ///
     /// - parameter environment: The environment to read.
@@ -26,7 +37,7 @@ public enum AgentEndpoint {
     public static func port(in environment: [String: String] = ProcessInfo.processInfo.environment)
         -> UInt16
     {
-        return environment[self.portEnvironmentKey].flatMap(UInt16.init) ?? self.defaultPort
+        return self.requestedPort(in: environment) ?? self.defaultPort
     }
 
     /// The token set in the environment, or nil if requests need none.
@@ -47,6 +58,46 @@ public enum AgentEndpoint {
     /// - returns: The path.
     public static func commandPath(_ name: String) -> String {
         return "\(self.commandsPath)/\(name)"
+    }
+}
+
+/// What an agent in a simulator app writes in its simulator's data, for clients on the Mac to find its port
+/// when several apps or simulators run an agent.
+public struct AgentRegistration: Codable, Sendable, Equatable {
+    /// The environment variable of a simulator process with the path of its simulator's data.
+    public static let simulatorDataEnvironmentKey = "SIMULATOR_SHARED_RESOURCES_DIRECTORY"
+
+    /// The port the agent listens on.
+    public var port: UInt16
+
+    /// The app's process, which is a process of the Mac.
+    public var pid: Int32
+
+    /// The app's bundle identifier.
+    public var bundleIdentifier: String?
+
+    public init(port: UInt16, pid: Int32, bundleIdentifier: String?) {
+        self.port = port
+        self.pid = pid
+        self.bundleIdentifier = bundleIdentifier
+    }
+
+    /// The directory of a simulator's registrations, one file per process.
+    ///
+    /// - parameter simulatorData: The simulator's data directory.
+    ///
+    /// - returns: The directory.
+    public static func directory(inSimulatorData simulatorData: URL) -> URL {
+        return simulatorData.appendingPathComponent("tmp/com.lyft.hammer.agents", isDirectory: true)
+    }
+
+    /// The registration's file in a simulator's data.
+    ///
+    /// - parameter simulatorData: The simulator's data directory.
+    ///
+    /// - returns: The file.
+    public func file(inSimulatorData simulatorData: URL) -> URL {
+        return Self.directory(inSimulatorData: simulatorData).appendingPathComponent("\(self.pid).json")
     }
 }
 

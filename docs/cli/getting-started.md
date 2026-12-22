@@ -38,6 +38,16 @@ hammer wait-for --identifier home_title --condition visible
 hammer screenshot --output screen.png
 ```
 
+## Several apps and simulators
+
+Each agent in a simulator has its own port, and `hammer` finds it:
+
+- **One app runs an agent:** `hammer` drives it, whichever simulator it is in.
+- **Apps in several simulators:** pass `--udid <udid>` or set `HAMMER_SIMULATOR_UDID` to pick the simulator.
+- **Several apps in one simulator:** pass `--port <port>` to pick the app.
+
+When it can't pick, the error lists the apps with the `--udid` and `--port` of each. `--port` and `HAMMER_AGENT_PORT` always win, and are the way to reach an app on a device or one built with an earlier version of Hammer that isn't on port 9876.
+
 ## Getting help
 
 - `hammer commands` lists every command the app runs, including the ones it adds.

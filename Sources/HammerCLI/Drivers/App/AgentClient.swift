@@ -156,8 +156,8 @@ enum ClientError: Error, CustomStringConvertible {
         switch self {
         case .unreachable:
             return """
-                Launch the app with `HammerAgent().start()` running in it, and pass --port or set \
-                \(AgentEndpoint.portEnvironmentKey) if it uses another port than \(AgentEndpoint.defaultPort)
+                Launch the app with `HammerAgent().start()` running in it. Pass --port or set \
+                \(AgentEndpoint.portEnvironmentKey) if the app picks its own port or runs on a device
                 """
         case .disconnected:
             return """
