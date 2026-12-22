@@ -9,6 +9,7 @@ The `hammer` CLI and MCP server speak one command language and send each call to
 | Driver | Folder | Runs |
 | --- | --- | --- |
 | `AgentClient` | [Drivers/App](../../Sources/HammerCLI/Drivers/App) | Every command, inside the app, through the agent's [HTTP API](http-api.md). |
+| `SimulatorAppDriver` | [Drivers/Simulator](../../Sources/HammerCLI/Drivers/Simulator) | Every command through `AgentClient`, after loading an agent into the simulator's frontmost app when none listens. |
 | `SimulatorDriver` | [Drivers/Simulator](../../Sources/HammerCLI/Drivers/Simulator) | `describe` and `tap` on the simulator's whole screen, from the Mac. |
 | `AndroidAgentClient` | [Drivers/Android](../../Sources/HammerCLI/Drivers/Android) | Every command, inside an Android app, through `adb forward` to the agent's [HTTP API](http-api.md). |
 | `AndroidSystemDriver` | [Drivers/Android](../../Sources/HammerCLI/Drivers/Android) | `describe`, `tap`, `swipe`, `edge_swipe`, `accessibility_focus`, `type_text`, `press_key` and `screenshot` on an Android device's whole screen, through adb. |
@@ -34,6 +35,17 @@ It loads Xcode's private frameworks at runtime, the same ones idb and AXe use:
 - **Elements:** AccessibilityPlatformTranslation's `AXPTranslator` reads the frontmost accessibility tree through `SimDevice`, in [SimulatorAccessibility.swift](../../Sources/HammerCLI/Drivers/Simulator/SimulatorAccessibility.swift). Frames are in screen points, and each application node has its `pid`. Requests are sent as UI automation's client type, as idb sends them, so the device answers with each app's whole hierarchy rather than the flat list it gives VoiceOver. `describe` keeps each app's windows, which have no accessibility information, so the keyboard's keys stay in the keyboard's window, and replaces other elements without any by their children.
 
 These APIs can change with each Xcode release. When the driver breaks, check the selectors and the signature of `IndigoHIDMessageForMouseNSEvent` against the new SimulatorKit first.
+
+## Loading the agent into an app
+
+A simulator app is a process of the Mac, so the tool can load code into one that links no agent, in [AgentInjector.swift](../../Sources/HammerCLI/Drivers/Simulator/AgentInjector.swift):
+
+- **The library:** the `HammerAgentLoader` product is the agent as a dynamic library with one C function, `hammer_agent_start(port, token)`. [build-agent-library.sh](../../scripts/build-agent-library.sh) builds it for both simulator architectures, and Release.yml links it into the tool's `__HAMMER,__agent` section, since it is too large for a string in the source. The tool writes it to `~/Library/Caches/com.lyft.hammer`, named by its hash, because an app can only load a file. A tool built from a checkout has none unless `HAMMER_AGENT_LIBRARY` names one.
+- **When:** only when a command finds no agent on the port, so an app with its own agent is never touched. `help`, `commands` and `guide` load nothing.
+- **The app:** the frontmost application's process, from the same accessibility translator `describe --system` reads.
+- **Loading:** `lldb --batch` attaches to the process, evaluates one expression that calls `dlopen` and then the start function, and detaches. The function returns at once and starts the agent on the main actor, so the tool then waits for the port to answer. Attaching takes a few seconds and fails for Apple's own apps and for a process another debugger holds.
+
+When the load fails, the error keeps the `unreachable` code and says why.
 
 ## The Android system driver
 

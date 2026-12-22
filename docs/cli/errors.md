@@ -27,7 +27,7 @@ A failed command prints one JSON object to standard error:
 | `not_hittable` | Something covers the element, or it ignores touches. |
 | `not_ready` | The app is busy, still presenting, another window has the keyboard focus, or a system alert is over it. |
 | `timed_out` | A wait ran out of time, or the app did not respond in time. |
-| `unreachable` | No agent listens on the port. The app is not running or hasn't started the agent. |
+| `unreachable` | No agent listens on the port, and none could be loaded into the simulator's app. The app is not running, or the error says why the agent wasn't loaded. |
 | `disconnected` | The app closed the connection before responding. |
 | `no_simulator` | `--system` found no booted simulator, or several and none was picked, or neither Simulator.app nor Device Hub is running, or Xcode can't drive it. |
 | `no_device` | `--android` found no attached device, or several and none was picked, or adb failed. |

@@ -4,6 +4,8 @@
 
 ⚠️ IMPORTANT: Like Hammer, the agent uses private APIs. Only start it in debug builds.
 
+In the simulator, `hammer` can also [load the agent into a running app](../cli/getting-started.md#apps-without-the-agent) that doesn't link it. Add it to the app to register custom commands, to use `hammer` while Xcode debugs the app, or to run on a device.
+
 ## Setup
 
 Add the `HammerAgent` product to your app target, then start the agent when the app launches:

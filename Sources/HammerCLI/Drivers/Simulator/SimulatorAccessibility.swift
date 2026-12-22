@@ -111,6 +111,29 @@ enum SimulatorAccessibility {
     ///
     /// - returns: The application elements, the frontmost first.
     static func snapshot(of device: SimDevice) async throws -> [SystemElement] {
+        let screenSize = device.screenSize
+        return try await self.read(from: device) { bridge in
+            try self.applicationElements(through: bridge, screenSize: screenSize)
+        }
+    }
+
+    /// Finds the process of the frontmost application, without reading its elements.
+    ///
+    /// - parameter device: The booted device.
+    ///
+    /// - throws: A `ClientError` if the application could not be read.
+    ///
+    /// - returns: The process identifier.
+    static func frontmostProcess(of device: SimDevice) async throws -> Int32 {
+        return try await self.read(from: device) { bridge in
+            try self.frontmostApplication(through: bridge).application.pid
+        }
+    }
+
+    private static func read<Value: Sendable>(
+        from device: SimDevice,
+        _ body: @escaping @Sendable (AccessibilityBridge) throws -> Value
+    ) async throws -> Value {
         // The translator gets no elements unless a simulator host is running, even for a booted device
         guard self.simulatorHosts.contains(where: {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
@@ -124,21 +147,25 @@ enum SimulatorAccessibility {
         try CoreSimulator.load("/System/Library/PrivateFrameworks/AccessibilityPlatformTranslation.framework/"
                                + "AccessibilityPlatformTranslation")
         let bridge = AccessibilityBridge(device: device)
-        let screenSize = device.screenSize
 
         // The translator calls the bridge synchronously and the bridge waits for the device, so it runs
         // off the cooperative thread pool
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue(label: "com.lyft.hammer.simulator-accessibility").async {
-                continuation.resume(with: Result {
-                    try self.applicationElements(through: bridge, screenSize: screenSize)
-                })
+                continuation.resume(with: Result { try body(bridge) })
             }
         }
     }
 
-    private static func applicationElements(through bridge: AccessibilityBridge, screenSize: CGSize) throws
-        -> [SystemElement]
+    /// The frontmost application, with the translator and the token to read its elements.
+    private struct FrontmostApplication {
+        let translator: AXPTranslator
+        let application: AXPTranslationObject
+        let token: String
+    }
+
+    private static func frontmostApplication(through bridge: AccessibilityBridge) throws
+        -> FrontmostApplication
     {
         let translatorClass = try CoreSimulator.objcClass("AXPTranslator")
         let translator = unsafeBitCast(translatorClass, to: AXPTranslatorClass.self).sharedInstance()
@@ -146,7 +173,21 @@ enum SimulatorAccessibility {
         translator.bridgeTokenDelegate = bridge
         let application = translator.frontmostApplication(displayID: 0, bridgeDelegateToken: token)
         application?.bridgeDelegateToken = token
-        guard let application, let root = translator.macPlatformElement(from: application) else {
+        guard let application else {
+            throw ClientError.failed(.init(error: "Unable to read the simulator's accessibility elements",
+                                           code: .failed, hint: "Check the simulator has finished booting"))
+        }
+
+        return FrontmostApplication(translator: translator, application: application, token: token)
+    }
+
+    private static func applicationElements(through bridge: AccessibilityBridge, screenSize: CGSize) throws
+        -> [SystemElement]
+    {
+        let frontmostApplication = try self.frontmostApplication(through: bridge)
+        let (translator, application) = (frontmostApplication.translator, frontmostApplication.application)
+        let token = frontmostApplication.token
+        guard let root = translator.macPlatformElement(from: application) else {
             throw ClientError.failed(.init(error: "Unable to read the simulator's accessibility elements",
                                            code: .failed, hint: "Check the simulator has finished booting"))
         }

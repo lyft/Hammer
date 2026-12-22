@@ -1,6 +1,6 @@
 # The hammer command line tool
 
-`hammer` drives an app that runs the [Hammer agent](../agent/getting-started.md), from a Mac, or from Linux for Android apps. It sends real touches and key presses from inside the app, so it works for scripts, quick checks and AI agents alike.
+`hammer` drives an app that runs the [Hammer agent](../agent/getting-started.md), from a Mac, or from Linux for Android apps. In the simulator it [loads the agent](#apps-without-the-agent) into apps that don't have it. It sends real touches and key presses from inside the app, so it works for scripts, quick checks and AI agents alike.
 
 ## Install
 
@@ -37,6 +37,25 @@ hammer type-text --identifier email --text "me@example.com"
 hammer wait-for --identifier home_title --condition visible
 hammer screenshot --output screen.png
 ```
+
+## Apps without the agent
+
+In the simulator, the app doesn't have to link `HammerAgent`. When no agent listens on the port, `hammer` loads one into the app at the front of the simulator and runs the command there, saying so on standard error:
+
+```bash
+hammer describe
+# note: No agent was listening on port 9876, so hammer loaded one into MyApp
+```
+
+The app keeps running with its state, and the agent stays until the app quits, so only the first command after each launch takes the few seconds the load does. An app that starts its own agent is driven through that one, and nothing is loaded.
+
+- **Which app:** the one at the front of the only booted simulator. When several are booted, pass `--udid <udid>` or set `HAMMER_SIMULATOR_UDID`.
+- **How:** `hammer` attaches Xcode's debugger to the app for a moment, so it can't load the agent into Apple's own apps, such as Settings, or into an app that Xcode is debugging. Stop the debugger in Xcode, or add `HammerAgent` to the app.
+- **What it needs:** Xcode, Simulator.app or Device Hub running, and a simulator with iOS 17 or later.
+- **Commands:** the built-in ones. [Custom commands](../agent/custom-commands.md) need the agent in the app.
+- **Port and token:** the loaded agent listens on `--port` or `HAMMER_AGENT_PORT`, and takes `HAMMER_AGENT_TOKEN` when it is set.
+
+A `hammer` built from a checkout has no agent to load. Build one with `scripts/build-agent-library.sh <output.dylib>` and set `HAMMER_AGENT_LIBRARY` to it.
 
 ## Getting help
 

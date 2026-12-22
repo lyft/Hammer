@@ -11,6 +11,8 @@ let package = Package(
     products: [
         .library(name: "Hammer", targets: ["Hammer"]),
         .library(name: "HammerAgent", targets: ["HammerAgent"]),
+        // The agent as a library the hammer tool loads into simulator apps that don't link HammerAgent
+        .library(name: "HammerAgentLoader", type: .dynamic, targets: ["HammerAgentLoader"]),
         .executable(name: "hammer", targets: ["HammerCLI"]),
     ],
     targets: [
@@ -20,6 +22,7 @@ let package = Package(
         ),
         .target(name: "HammerAgentCore"),
         .target(name: "HammerAgent", dependencies: ["Hammer", "HammerAgentCore"]),
+        .target(name: "HammerAgentLoader", dependencies: ["HammerAgent"]),
         // zlib, for the PNGs of Android screenshots, which macOS and Linux both ship
         .systemLibrary(name: "CZlib"),
         .executableTarget(name: "HammerCLI", dependencies: ["HammerAgentCore", "CZlib"]),

@@ -72,6 +72,8 @@ try await agent.start()
 #endif
 ```
 
+In the simulator you can skip this step: `hammer` [loads the agent](docs/cli/getting-started.md#apps-without-the-agent) into a running app that doesn't have it.
+
 ### On Android
 
 Add the agent to your app's debug builds, and it starts when a debug build launches. It requires Android 9 (API 28) or later and works with Views and Jetpack Compose:
