@@ -17,7 +17,7 @@ swift build -c release --product hammer
 claude mcp add hammer -- "$(swift build -c release --show-bin-path)/hammer" mcp
 ```
 
-Set `HAMMER_AGENT_PORT` and `HAMMER_AGENT_TOKEN` in the server's environment when the app uses them.
+Set `HAMMER_AGENT_TOKEN` in the server's environment when the app uses one. The server finds the app's port at each call, so it keeps working when the app relaunches; set `HAMMER_SIMULATOR_UDID` when apps in several simulators run an agent, or `HAMMER_AGENT_PORT` to fix the port.
 
 The `describe` and `tap` tools take a `system` argument to act on the simulator's whole screen, such as a permission alert. Set `HAMMER_SIMULATOR_UDID` when several simulators are booted. See [System UI](system-ui.md).
 

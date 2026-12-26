@@ -7,7 +7,8 @@ The routes, environment variables and shared bodies are defined in [AgentWire.sw
 ## Transport
 
 - HTTP/1.1 over TCP, one request per connection (`Connection: close`).
-- Port 9876, or `HAMMER_AGENT_PORT` for both sides. `HammerAgent(port: 0)` picks a free one.
+- Port 9876, or `HAMMER_AGENT_PORT` for both sides. `HammerAgent(port: 0)` picks a free one, and so does an agent given no port when 9876 is in use.
+- In the simulator, an agent writes an `AgentRegistration`, `{"port": 9876, "pid": 4242, "bundleIdentifier": "com.example.MyApp"}`, to `tmp/com.lyft.hammer.agents/<pid>.json` in its simulator's data directory, `SIMULATOR_SHARED_RESOURCES_DIRECTORY`, and removes it when it stops. The tool reads them from `~/Library/Developer/CoreSimulator/Devices/<udid>/data`, ignores the ones whose process is gone, and connects to the only one left, or to 9876 when there is none.
 - Bound to the loopback interface, or to every interface with `allowsRemoteConnections`.
 - Requests up to 16 MB.
 - Commands run one at a time, in the order they arrive, so gestures never interleave.

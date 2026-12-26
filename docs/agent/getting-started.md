@@ -23,7 +23,9 @@ By default the agent only runs in the simulator and accepts connections from the
 
 ## Port
 
-The agent listens on port 9876. To use another one, pass `HammerAgent(port:)` or set `HAMMER_AGENT_PORT` for both the app and the tool. In the simulator, launch the app with `SIMCTL_CHILD_HAMMER_AGENT_PORT` to set it:
+The agent listens on port 9876, or on a free port when another app's agent has it, as with two simulators running the app. In the simulator it writes its port where `hammer` finds it, so the tool needs no port: see [Several apps and simulators](../cli/getting-started.md#several-apps-and-simulators).
+
+To pick the port yourself, pass `HammerAgent(port:)` or set `HAMMER_AGENT_PORT` for both the app and the tool. In the simulator, launch the app with `SIMCTL_CHILD_HAMMER_AGENT_PORT` to set it:
 
 ```bash
 SIMCTL_CHILD_HAMMER_AGENT_PORT=9900 xcrun simctl launch booted com.example.MyApp

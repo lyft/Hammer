@@ -21,12 +21,12 @@ struct HammerCLI {
 
         Options:
           --output <path>  Write the command's output to a file instead of printing it
-          --port <port>    The app's port. Defaults to \(AgentEndpoint.portEnvironmentKey) or \
-        \(AgentEndpoint.defaultPort)
+          --port <port>    The app's port. Defaults to \(AgentEndpoint.portEnvironmentKey), or to the \
+        port of the only app running an agent in a simulator
           --system         Run on the simulator's or Android device's whole screen, to reach \
         system UI such as permission alerts
-          --udid <udid>    The simulator for --system. Defaults to \
-        \(SimulatorCommands.udidEnvironmentKey) or the only booted one
+          --udid <udid>    The simulator of the app, when apps in several run an agent, and the one for \
+        --system. Defaults to \(SimulatorCommands.udidEnvironmentKey) or the only booted one
           --android        Drive an Android app through adb instead of an iOS app
           --serial <serial>
                            The Android device, with --android. Defaults to \(Adb.serialEnvironmentKey) or \
@@ -101,7 +101,11 @@ struct HammerCLI {
     private static func drivers(for options: CLIOptions) throws -> Drivers {
         let token = AgentEndpoint.token()
         guard options.android else {
-            return Drivers(app: AgentClient(port: options.port ?? AgentEndpoint.port(), token: token),
+            let environment = ProcessInfo.processInfo.environment
+            let udid = options.udid ?? environment[SimulatorCommands.udidEnvironmentKey]
+            let locator = AgentLocator(port: options.port ?? AgentEndpoint.requestedPort(in: environment),
+                                       udid: udid.flatMap { $0.isEmpty ? nil : $0 })
+            return Drivers(app: AppDriver(locator: locator, token: token),
                            system: SimulatorDriver(udid: options.udid), platform: .iOS)
         }
 

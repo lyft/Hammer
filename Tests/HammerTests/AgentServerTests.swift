@@ -3,6 +3,52 @@ import XCTest
 
 @MainActor
 final class AgentServerTests: XCTestCase {
+    func testTakesAFreePortWhenAnotherAgentHasTheDefaultOne() async throws {
+        let first = HammerAgent(port: nil, token: nil)
+        let second = HammerAgent(port: nil, token: nil)
+        try await first.start()
+        try await second.start()
+        defer {
+            first.stop()
+            second.stop()
+        }
+
+        let firstPort = try XCTUnwrap(first.port)
+        let secondPort = try XCTUnwrap(second.port)
+        XCTAssertNotEqual(firstPort, secondPort)
+    }
+
+    func testPortGivenIsNotReplacedWhenTaken() async throws {
+        let first = HammerAgent(port: 0, token: nil)
+        try await first.start()
+        defer { first.stop() }
+
+        let second = HammerAgent(port: try XCTUnwrap(first.port), token: nil)
+        do {
+            try await second.start()
+            XCTFail("Expected the port to be in use")
+        } catch {
+            XCTAssertNil(second.port)
+        }
+    }
+
+    func testRegistersItsPortInTheSimulatorUntilStopped() async throws {
+        let key = AgentRegistration.simulatorDataEnvironmentKey
+        let simulatorData = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment[key]))
+        let agent = HammerAgent(port: 0, token: nil)
+        try await agent.start()
+
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let file = AgentRegistration(port: 0, pid: pid, bundleIdentifier: nil)
+            .file(inSimulatorData: simulatorData)
+        let registration = try JSONDecoder().decode(AgentRegistration.self, from: Data(contentsOf: file))
+        XCTAssertEqual(registration.port, agent.port)
+        XCTAssertEqual(registration.pid, pid)
+
+        agent.stop()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
     func testServesRequestsWhenAllowingRemoteConnections() async throws {
         let agent = HammerAgent(port: 0, token: "secret")
         try await agent.start(allowsRemoteConnections: true)

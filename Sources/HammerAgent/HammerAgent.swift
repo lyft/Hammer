@@ -1,5 +1,6 @@
 @_exported import HammerAgentCore
 import Foundation
+import Network
 import OSLog
 
 /// Lets AI agents and scripts drive the app through Hammer, with the `hammer` command line tool or its MCP
@@ -12,15 +13,17 @@ public final class HammerAgent {
     private static let logger = Logger(subsystem: "com.lyft.hammer", category: "agent")
 
     private let router = CommandRouter()
-    private let requestedPort: UInt16
+    private let requestedPort: UInt16?
     private let token: String?
     private var server: HTTPServer?
+    private var registration: URL?
 
     /// Creates an agent with the builtin commands.
     ///
-    /// - parameter port:  The port to listen on, 0 for any free one. Defaults to `HAMMER_AGENT_PORT` or 9876.
+    /// - parameter port:  The port to listen on, 0 for any free one. Defaults to `HAMMER_AGENT_PORT`, or nil
+    ///                    for 9876 and a free one when another app listens there.
     /// - parameter token: The token requests must send, or nil for none. Defaults to `HAMMER_AGENT_TOKEN`.
-    public init(port: UInt16 = AgentEndpoint.port(), token: String? = AgentEndpoint.token()) {
+    public init(port: UInt16? = AgentEndpoint.requestedPort(), token: String? = AgentEndpoint.token()) {
         self.requestedPort = port
         self.token = token
         for command in Self.builtinCommands {
@@ -70,15 +73,17 @@ public final class HammerAgent {
             throw AgentStartError.remoteConnectionsWithoutToken
         }
 
-        let router = self.router
-        let server = try HTTPServer(port: self.requestedPort,
-                                    allowsRemoteConnections: allowsRemoteConnections,
-                                    token: self.token) { request in
-            await router.respond(to: request)
+        let server: HTTPServer
+        do {
+            server = try await self.startServer(port: self.requestedPort ?? AgentEndpoint.defaultPort,
+                                                allowsRemoteConnections: allowsRemoteConnections)
+        } catch NWError.posix(.EADDRINUSE) where self.requestedPort == nil {
+            // Another app's agent has the default port, and the tool finds this one by its registration
+            server = try await self.startServer(port: 0, allowsRemoteConnections: allowsRemoteConnections)
         }
 
-        try await server.start()
         self.server = server
+        self.register(port: server.port)
 
         let reach = allowsRemoteConnections ? "any device on the network" : "this device"
         let access = self.token == nil ? "without a token" : "with its token"
@@ -92,6 +97,44 @@ public final class HammerAgent {
     public func stop() {
         self.server?.stop()
         self.server = nil
+        if let registration = self.registration {
+            try? FileManager.default.removeItem(at: registration)
+            self.registration = nil
+        }
+    }
+
+    private func startServer(port: UInt16, allowsRemoteConnections: Bool) async throws -> HTTPServer {
+        let router = self.router
+        let server = try HTTPServer(port: port, allowsRemoteConnections: allowsRemoteConnections,
+                                    token: self.token) { request in
+            await router.respond(to: request)
+        }
+
+        try await server.start()
+        return server
+    }
+
+    /// Writes the port where the tool looks for it. Only a simulator has the directory.
+    private func register(port: UInt16?) {
+        let key = AgentRegistration.simulatorDataEnvironmentKey
+        guard let port, let simulatorData = ProcessInfo.processInfo.environment[key] else {
+            return
+        }
+
+        let registration = AgentRegistration(port: port, pid: ProcessInfo.processInfo.processIdentifier,
+                                             bundleIdentifier: Bundle.main.bundleIdentifier)
+        let file = registration.file(inSimulatorData: URL(fileURLWithPath: simulatorData))
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try JSONEncoder().encode(registration).write(to: file, options: .atomic)
+            self.registration = file
+        } catch {
+            Self.logger.error("""
+                Unable to write the Hammer agent's port to \(file.path, privacy: .public), so pass it to \
+                the tool with --port: \(String(describing: error), privacy: .public)
+                """)
+        }
     }
 
     private static let builtinCommands: [any AgentCommand] = [
