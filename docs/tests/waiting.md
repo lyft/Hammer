@@ -18,6 +18,8 @@ try await eventGenerator.waitUntil(viewModel.isLoaded)
 try await eventGenerator.wait(0.5)
 ```
 
+When a wait for an element times out, it throws what kept the element from being ready, such as `HammerError.unableToFindElement` or `elementIsNotHittable` with the query, rather than a bare timeout.
+
 Event methods already wait for UIKit to process each event, so you only need to wait for what the app does in response, such as a navigation, a network stub or an animation. Prefer waiting for a condition over a fixed time.
 
 ## Finishing

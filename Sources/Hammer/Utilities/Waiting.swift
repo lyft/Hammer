@@ -67,9 +67,9 @@ extension EventGenerator {
     /// - parameter query:   The query of the element to wait for.
     /// - parameter timeout: The maximum time to wait, or nil to use `settings.waitTimeout`.
     ///
-    /// - throws: An error if the element does not exist after the specified time.
+    /// - throws: `HammerError.unableToFindElement` if the element does not exist after the specified time.
     public func waitUntilExists(_ query: AccessibilityQuery, timeout: TimeInterval? = nil) async throws {
-        try await self.waitUntil(self.elementExists(query), timeout: timeout)
+        try await self.waitUntil(self.elementExists(query), for: query, timeout: timeout)
     }
 
     /// Waits for a view or SwiftUI element with the specified identifier to be visible within the specified
@@ -94,14 +94,15 @@ extension EventGenerator {
     /// - parameter visibility: How determine if the element is visible.
     /// - parameter timeout:    The maximum time to wait, or nil to use `settings.waitTimeout`.
     ///
-    /// - throws: An error if the element is not visible after the specified time, or if multiple elements
-    ///           match and `throwOnMultipleMatches` is set.
+    /// - throws: `HammerError.unableToFindElement` or `elementIsNotVisible` if the element is not visible
+    ///           after the specified time, or an error if multiple elements match and
+    ///           `throwOnMultipleMatches` is set.
     public func waitUntilVisible(_ query: AccessibilityQuery, visibility: Visibility = .partial,
                                  timeout: TimeInterval? = nil) async throws
     {
         try await self.waitUntil(try self.accessibilityElement(matching: query)
                                     .map { self.isVisible($0, visibility: visibility) } ?? false,
-                                 timeout: timeout)
+                                 for: query, visibility: visibility, timeout: timeout)
     }
 
     /// Waits for a view to be visible within the specified time.
@@ -159,11 +160,35 @@ extension EventGenerator {
     /// - parameter query:   The query of the element to wait for.
     /// - parameter timeout: The maximum time to wait, or nil to use `settings.waitTimeout`.
     ///
-    /// - throws: An error if the element is not hittable after the specified time, or if multiple elements
-    ///           match and `throwOnMultipleMatches` is set.
+    /// - throws: `HammerError.unableToFindElement`, `elementIsNotVisible` or `elementIsNotHittable` if the
+    ///           element is not hittable after the specified time, or an error if multiple elements match and
+    ///           `throwOnMultipleMatches` is set.
     public func waitUntilHittable(_ query: AccessibilityQuery, timeout: TimeInterval? = nil) async throws {
         try await self.waitUntil(try self.accessibilityElement(matching: query).map(self.isHittable) ?? false,
-                                 timeout: timeout)
+                                 for: query, timeout: timeout)
+    }
+
+    /// Waits for a condition on the element that matches the query, and on a timeout throws what kept it from
+    /// holding instead of a bare timeout: that nothing matches, or that the match is not visible or hittable.
+    ///
+    /// - parameter condition:  The condition to check.
+    /// - parameter query:      The query of the element the condition is about.
+    /// - parameter visibility: How to determine if the element is visible.
+    /// - parameter timeout:    The maximum time to wait, or nil to use `settings.waitTimeout`.
+    private func waitUntil(_ condition: @autoclosure () throws -> Bool, for query: AccessibilityQuery,
+                           visibility: Visibility = .partial, timeout: TimeInterval?) async throws
+    {
+        do {
+            try await self.waitUntil(try condition(), timeout: timeout)
+        } catch HammerError.waitConditionTimeout {
+            guard let element = try self.accessibilityElement(matching: query) else {
+                throw HammerError.unableToFindElement(query: query)
+            }
+
+            throw self.isVisible(element, visibility: visibility)
+                ? HammerError.elementIsNotHittable(query: query)
+                : HammerError.elementIsNotVisible(query: query)
+        }
     }
 
     /// Waits for a view to be hittable within the specified time.
