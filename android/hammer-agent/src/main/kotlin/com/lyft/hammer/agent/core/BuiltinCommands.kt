@@ -41,10 +41,16 @@ internal object BuiltinCommands {
             "it. Containers without accessibility information are left out unless `all` is set.",
         parameters = listOf(
             Parameter("all", ParameterType.BooleanValue, "Include every visible view, even without accessibility information."),
+            Parameter(
+                "windows",
+                ParameterType.BooleanValue,
+                "Also list the app's other visible windows, such as a toast or banner in a window of its own. On iOS they follow the key window in the order they are drawn, and their refs are for reading: touches go to the key window. Android lists every window anyway.",
+            ),
         ),
         examples = listOf(
             Example("List the elements on screen"),
             Example("Include every view, such as to find one without accessibility information", mapOf("all" to JsonValue.Bool(true))),
+            Example("Include a toast or other overlay in a window of its own", mapOf("windows" to JsonValue.Bool(true))),
         ),
     )
 

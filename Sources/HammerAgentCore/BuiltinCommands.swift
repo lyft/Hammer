@@ -31,14 +31,21 @@ public enum BuiltinCommands {
             Returns the tree of visible views and accessibility elements in the key window, with their \
             identifier, label, value, traits, accessibility actions, frame in window points and whether \
             touches reach them. Each has a ref, such as e12, that other commands take to target it. \
-            Containers without accessibility information are left out unless `all` is set.
+            Containers without accessibility information are left out unless `all` is set. Other windows of \
+            the app, such as a toast's, are left out unless `windows` is set.
             """,
         parameters: [
             .init("all", .boolean, "Include every visible view, even without accessibility information."),
+            .init("windows", .boolean, """
+                Also list the app's other visible windows, such as a toast or banner in a window of its own. \
+                On iOS they follow the key window in the order they are drawn, and their refs are for \
+                reading: touches go to the key window. Android lists every window anyway.
+                """),
         ],
         examples: [
             .init("List the elements on screen"),
             .init("Include every view, such as to find one without accessibility information", ["all": true]),
+            .init("Include a toast or other overlay in a window of its own", ["windows": true]),
         ]
     )
 

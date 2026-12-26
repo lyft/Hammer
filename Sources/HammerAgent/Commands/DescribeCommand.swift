@@ -6,6 +6,7 @@ import UIKit
 struct DescribeCommand: AgentCommand {
     struct Arguments: Decodable {
         var all: Bool?
+        var windows: Bool?
     }
 
     /// A view or element in the output, leaving out empty and default values to keep it short.
@@ -39,8 +40,25 @@ struct DescribeCommand: AgentCommand {
         let snapshot = eventGenerator.elementSnapshot()
         context.references.removeReleased()
         let pageNodes = await self.pageNodes(in: eventGenerator.window, context: context)
-        return self.nodes(for: snapshot, includeAll: arguments.all ?? false, pageNodes: pageNodes,
-                          in: context)
+        let includeAll = arguments.all ?? false
+        let keyWindowNodes = self.nodes(for: snapshot, includeAll: includeAll, pageNodes: pageNodes,
+                                        in: context)
+        guard arguments.windows ?? false else {
+            return keyWindowNodes
+        }
+
+        let otherNodes = self.otherWindows(of: eventGenerator.window).flatMap { window in
+            self.nodes(for: EventGenerator.elementSnapshot(of: window), includeAll: includeAll,
+                       pageNodes: [:], in: context)
+        }
+        return keyWindowNodes + otherNodes
+    }
+
+    /// The visible windows of the key window's scene besides it, in the order they are drawn.
+    private func otherWindows(of keyWindow: UIWindow) -> [UIWindow] {
+        return (keyWindow.windowScene?.windows ?? [])
+            .filter { $0 !== keyWindow && !$0.isHidden && $0.alpha >= 0.01 }
+            .sorted { $0.windowLevel < $1.windowLevel }
     }
 
     /// Reads the pages of the window's web views at the same time, and returns their visible elements' nodes

@@ -32,6 +32,16 @@ public struct ElementSnapshot {
 }
 
 extension EventGenerator {
+    /// Captures the visible views and accessibility elements of a window that is not the one under test,
+    /// such as a toast's. It sends no events and does not wait for the window to be ready.
+    ///
+    /// - parameter window: The window.
+    ///
+    /// - returns: The snapshot of the window.
+    public static func elementSnapshot(of window: UIWindow) -> ElementSnapshot {
+        return EventGenerator(host: .existing(window), mainView: window).elementSnapshot()
+    }
+
     /// Captures the window's visible views and the accessibility elements that are not views, such as
     /// SwiftUI's. The elements only exist while the accessibility engine is active.
     ///
