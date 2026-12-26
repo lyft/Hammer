@@ -203,7 +203,8 @@ enum HelperDump {
                               value: element.value, traits: element.traits, frame: element.frame,
                               children: node.children.map { self.element($0, scale: scale) },
                               isFocusedTextField: element.isFocusedTextField, isSecure: element.isSecure,
-                              scrollDirections: element.scrollDirections)
+                              scrollDirections: element.scrollDirections,
+                              isAccessibilityFocused: element.isAccessibilityFocused)
     }
 
     private static func frame(_ bounds: [Double], scale: CGFloat) -> CGRect {

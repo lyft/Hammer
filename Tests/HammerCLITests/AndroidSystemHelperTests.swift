@@ -90,6 +90,24 @@ struct HelperDumpTests {
     }
 
     @Test
+    func describeShowsTheAccessibilityFocusedNodeEvenWithoutALabel() throws {
+        let output = """
+            {"windows":[{"package":"com.example.app","bounds":[0,0,1344,2992],"root":
+              {"class":"android.widget.FrameLayout","bounds":[0,0,1344,2992],"children":[
+                {"class":"android.view.View","bounds":[0,0,168,168],"flags":["accessibility-focused"]},
+                {"class":"android.widget.TextView","text":"All apps","bounds":[0,200,1344,368]}
+              ]}}]}
+            """
+        let windows = try HelperDump.windows(from: Data(output.utf8), scale: 2.1)
+        let nodes = try #require(windows.first?.children.first?.children)
+        let encoded = String(bytes: try DescribedElement.encode(windows), encoding: .utf8) ?? ""
+
+        #expect(nodes.map(\.isAccessibilityFocused) == [true, false])
+        #expect(encoded.components(separatedBy: #""accessibilityFocused":true"#).count == 2)
+        #expect(encoded.contains(#""accessibilityFocused":true,"frame":{"height":80,"width":80,"x":0,"y":0}"#))
+    }
+
+    @Test
     func otherOutputIsUnreadable() {
         #expect(throws: ClientError.self) {
             try HelperDump.windows(from: Data(#"{"error":"nope"}"#.utf8), scale: 1)

@@ -25,6 +25,9 @@ protocol ScreenElement {
     /// The ways the element scrolls, `forward` and `backward`.
     var scrollDirections: [String] { get }
 
+    /// Whether a screen reader's focus is on the element.
+    var isAccessibilityFocused: Bool { get }
+
     /// The process identifier, for an application element on the simulator.
     var pid: Int32? { get }
 
@@ -39,6 +42,10 @@ extension ScreenElement {
 
     var scrollDirections: [String] {
         return []
+    }
+
+    var isAccessibilityFocused: Bool {
+        return false
     }
 
     var pid: Int32? {
@@ -173,6 +180,7 @@ struct DescribedElement: Encodable {
     let traits: [String]?
     let secure: Bool?
     let scroll: [String]?
+    let accessibilityFocused: Bool?
     let frame: Frame
     let pid: Int32?
     let actions: [Action]?
@@ -188,7 +196,7 @@ struct DescribedElement: Encodable {
         let children = element.children.flatMap { Self.nodes(for: $0) }
         guard element.identifier.nonEmpty != nil || element.label.nonEmpty != nil
             || element.value.nonEmpty != nil || !element.traits.isEmpty || !element.scrollDirections.isEmpty
-            || !element.customActions.isEmpty
+            || !element.customActions.isEmpty || element.isAccessibilityFocused
         else {
             return children
         }
@@ -215,6 +223,7 @@ struct DescribedElement: Encodable {
             value: element.value.nonEmpty, traits: element.traits.isEmpty ? nil : element.traits,
             secure: element.isSecure ? true : nil,
             scroll: element.scrollDirections.isEmpty ? nil : element.scrollDirections,
+            accessibilityFocused: element.isAccessibilityFocused ? true : nil,
             frame: Frame(x: frame.minX.rounded, y: frame.minY.rounded, width: frame.width.rounded,
                          height: frame.height.rounded),
             pid: pid,

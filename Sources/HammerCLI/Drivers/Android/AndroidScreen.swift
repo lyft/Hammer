@@ -25,6 +25,9 @@ struct AndroidElement: ScreenElement {
 
     /// The ways the node scrolls, `forward` and `backward`, which only the system helper reads.
     var scrollDirections: [String] = []
+
+    /// Whether TalkBack's focus is on the node, which only the system helper reads.
+    var isAccessibilityFocused = false
 }
 
 /// Reads and drives an Android device's whole screen through adb's shell user, which can inject input
@@ -266,7 +269,8 @@ final class UIAutomatorDump: NSObject, XMLParserDelegate {
                                      children: node.children,
                                      isFocusedTextField: node.element.isFocusedTextField,
                                      isSecure: node.element.isSecure,
-                                     scrollDirections: node.element.scrollDirections)
+                                     scrollDirections: node.element.scrollDirections,
+                                     isAccessibilityFocused: node.element.isAccessibilityFocused)
         if self.stack.isEmpty {
             self.roots.append((element, node.layer))
         } else {
@@ -313,7 +317,8 @@ final class UIAutomatorDump: NSObject, XMLParserDelegate {
             label: description ?? (isEditable ? hint : text),
             value: value, traits: traits, frame: self.frame(attributes["bounds"], scale: scale), children: [],
             isFocusedTextField: isEditable && flag("focused"), isSecure: flag("password"),
-            scrollDirections: ["forward", "backward"].filter { flag("scroll-\($0)") })
+            scrollDirections: ["forward", "backward"].filter { flag("scroll-\($0)") },
+            isAccessibilityFocused: flag("accessibility-focused"))
     }
 
     /// The frame in dp of bounds such as `[0,0][1344,2992]`, in pixels.
