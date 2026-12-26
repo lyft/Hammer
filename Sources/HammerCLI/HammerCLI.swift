@@ -5,7 +5,7 @@ import HammerAgentCore
 struct HammerCLI {
     private static let usage = """
         hammer drives an iOS or Android app that runs Hammer's agent, sending real touches and key presses \
-        from inside the app.
+        from inside the app. In the simulator it loads the agent into the frontmost app when it has none.
 
         Usage:
           hammer <command> [--<argument> <value>]... [-] [--output <path>] [--port <port>] [--system]
@@ -25,7 +25,7 @@ struct HammerCLI {
         \(AgentEndpoint.defaultPort)
           --system         Run on the simulator's or Android device's whole screen, to reach \
         system UI such as permission alerts
-          --udid <udid>    The simulator for --system. Defaults to \
+          --udid <udid>    The simulator for --system, and to load the agent into its app. Defaults to \
         \(SimulatorCommands.udidEnvironmentKey) or the only booted one
           --android        Drive an Android app through adb instead of an iOS app
           --serial <serial>
@@ -101,8 +101,13 @@ struct HammerCLI {
     private static func drivers(for options: CLIOptions) throws -> Drivers {
         let token = AgentEndpoint.token()
         guard options.android else {
-            return Drivers(app: AgentClient(port: options.port ?? AgentEndpoint.port(), token: token),
-                           system: SimulatorDriver(udid: options.udid), platform: .iOS)
+            let client = AgentClient(port: options.port ?? AgentEndpoint.port(), token: token)
+            #if os(macOS)
+            let app = SimulatorAppDriver(client: client, injector: AgentInjector(udid: options.udid))
+            #else
+            let app = client
+            #endif
+            return Drivers(app: app, system: SimulatorDriver(udid: options.udid), platform: .iOS)
         }
 
         let adb = Adb()

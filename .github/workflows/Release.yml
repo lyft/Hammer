@@ -52,8 +52,13 @@ jobs:
         run: bash scripts/embed-system-helper.sh hammer-system-release.apk
       - name: Force Xcode 27.0
         run: sudo xcode-select -switch /Applications/Xcode_27.0.app
+      - name: Build the agent library
+        run: bash scripts/build-agent-library.sh "$PWD/HammerAgent.dylib"
       - name: Build hammer
-        run: swift build -c release --product hammer --arch arm64 --arch x86_64
+        # The agent library goes in a section of the binary, which the tool loads into simulator apps
+        run: |
+          swift build -c release --product hammer --arch arm64 --arch x86_64 \
+            -Xlinker -sectcreate -Xlinker __HAMMER -Xlinker __agent -Xlinker "$PWD/HammerAgent.dylib"
       - name: Package hammer
         run: |
           bin_path="$(swift build -c release --product hammer --arch arm64 --arch x86_64 --show-bin-path)"
