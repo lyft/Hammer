@@ -86,6 +86,7 @@ internal class WindowReader(private val automation: UiAutomation) {
                 if (info.isSelected) add("selected")
                 if (!info.isEnabled) add("disabled")
                 if (info.isFocused) add("focused")
+                if (info.isAccessibilityFocused) add("accessibility-focused")
                 if (info.isEditable) add("editable")
                 if (info.isPassword) add("password")
                 if (info.isScrollable) add("scrollable")
