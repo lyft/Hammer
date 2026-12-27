@@ -116,6 +116,8 @@ struct AndroidSystemDriver: Driver {
             let target = try arguments.decode(as: ScreenTarget.self)
             let point = try await self.point(of: target, on: screen, metrics: metrics)
             try await screen.tap(point, metrics: metrics)
+        case AndroidSystemCommands.click.name:
+            try await self.click(try arguments.decode(as: ScreenTarget.self), on: screen)
         case AndroidSystemCommands.swipe.name:
             let metrics = try await screen.metrics()
             let swipe = try arguments.decode(as: SwipeArguments.self)
@@ -130,17 +132,7 @@ struct AndroidSystemDriver: Driver {
             try await screen.swipe(from: line.start, to: line.end, duration: swipe.duration ?? 0.2,
                                    metrics: metrics)
         case AndroidSystemCommands.accessibilityFocus.name:
-            let metrics = try await screen.metrics()
-            let target = try arguments.decode(as: ScreenTarget.self)
-            let hasQuery = try target.query(traitNames: AndroidSystemCommands.traitNames) != nil
-            guard hasQuery || target.x != nil else {
-                throw ClientError.invalidArguments(
-                    "accessibility_focus needs an element",
-                    hint: "Pass any of identifier, label, value and traits, or x and y")
-            }
-
-            let point = try await self.point(of: target, on: screen, metrics: metrics)
-            return try await screen.accessibilityFocus(point, label: target.label, metrics: metrics)
+            return try await self.accessibilityFocus(try arguments.decode(as: ScreenTarget.self), on: screen)
         case AndroidSystemCommands.typeText.name:
             try await self.type(try arguments.decode(as: TypingArguments.self), on: screen)
         case AndroidSystemCommands.pressKey.name:
@@ -152,6 +144,33 @@ struct AndroidSystemDriver: Driver {
         }
 
         return Data("{}".utf8)
+    }
+
+    /// `click` acts on an element, which needs an identifier or label.
+    static func checkClickTarget(_ target: ScreenTarget) throws {
+        guard target.identifier != nil || target.label != nil else {
+            throw ClientError.invalidArguments("Pass an identifier or label", hint: """
+                click takes an element by identifier or label
+                """)
+        }
+    }
+
+    private func accessibilityFocus(_ target: ScreenTarget, on screen: SystemScreen) async throws -> Data {
+        let metrics = try await screen.metrics()
+        let hasQuery = try target.query(traitNames: AndroidSystemCommands.traitNames) != nil
+        guard hasQuery || target.x != nil else {
+            throw ClientError.invalidArguments(
+                "accessibility_focus needs an element",
+                hint: "Pass any of identifier, label, value and traits, or x and y")
+        }
+
+        let point = try await self.point(of: target, on: screen, metrics: metrics)
+        return try await screen.accessibilityFocus(point, label: target.label, metrics: metrics)
+    }
+
+    private func click(_ target: ScreenTarget, on screen: SystemScreen) async throws {
+        try Self.checkClickTarget(target)
+        try await screen.click(identifier: target.identifier, label: target.label)
     }
 
     private func type(_ typing: TypingArguments, on screen: SystemScreen) async throws {

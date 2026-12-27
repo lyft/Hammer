@@ -14,6 +14,9 @@ protocol SystemScreen: Sendable {
 
     func tap(_ point: CGPoint, metrics: AndroidScreen.Metrics) async throws
 
+    /// Clicks by accessibility action the element with the identifier and label.
+    func click(identifier: String?, label: String?) async throws
+
     func swipe(from start: CGPoint, to end: CGPoint, duration: TimeInterval, metrics: AndroidScreen.Metrics)
         async throws
 
@@ -37,6 +40,13 @@ extension AndroidScreen: SystemScreen {
             error: "accessibility_focus needs the system helper, which didn't start",
             code: .failed,
             hint: "Run `hammer system start --android` to see why"))
+    }
+
+    func click(identifier: String?, label: String?) async throws {
+        throw ClientError.failed(.init(
+            error: "click needs the system helper, which isn't running; uiautomator can't click by action",
+            code: .failed,
+            hint: "Run hammer system start --android to see why the helper doesn't start, or use tap"))
     }
 
     func png(area: CGRect?, scale: Double, metrics: AndroidScreen.Metrics) async throws -> Data {
@@ -69,6 +79,18 @@ struct HelperScreen: SystemScreen {
     func tap(_ point: CGPoint, metrics: AndroidScreen.Metrics) async throws {
         let (x, y) = metrics.pixel(point)
         _ = try await self.client.run("tap", arguments: ["x": .number(Double(x)), "y": .number(Double(y))])
+    }
+
+    func click(identifier: String?, label: String?) async throws {
+        var arguments: [String: JSONValue] = [:]
+        if let identifier {
+            arguments["identifier"] = .string(identifier)
+        }
+        if let label {
+            arguments["label"] = .string(label)
+        }
+
+        _ = try await self.client.run("click", arguments: arguments)
     }
 
     func swipe(from start: CGPoint, to end: CGPoint, duration: TimeInterval, metrics: AndroidScreen.Metrics)
